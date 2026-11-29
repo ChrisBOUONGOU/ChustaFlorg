@@ -165,11 +165,8 @@
                                 <Button Text="+ Ajouter du texte" Clicked="OnAddTextElementClicked" BackgroundColor="#263246" TextColor="White" FontSize="11" Padding="7"/>
                                 <Button Grid.Column="1" Text="Supprimer l'élément" Clicked="OnDeleteTextElementClicked" BackgroundColor="#542536" TextColor="#FCA5A5" FontSize="11" Padding="7"/>
                             </Grid>
-                            <Editor x:Name="SelectedElementTextEditor" Placeholder="Remplacez « Nouveau texte » par votre texte…" TextColor="White" PlaceholderColor="#64748B" BackgroundColor="#1A2435" AutoSize="TextChanges" MinimumHeightRequest="75" TextChanged="OnSelectedElementTextChanged"/>
-                            <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
-                                <Button x:Name="BoldTextButton" Text="G — Gras" Clicked="OnBoldTextClicked" BackgroundColor="#263246" TextColor="White" FontAttributes="Bold" />
-                                <Button x:Name="ItalicTextButton" Grid.Column="1" Text="I — Italique" Clicked="OnItalicTextClicked" BackgroundColor="#263246" TextColor="White" FontAttributes="Italic" />
-                            </Grid>
+                            <Label Text="Sélectionnez un mot ou une portion de texte pour la mettre en forme." TextColor="#94A3B8" FontSize="10"/>
+                            <WebView x:Name="RichTextEditorWebView" HeightRequest="190" Navigating="OnRichTextEditorNavigating" />
                             <Label Text="TEXTE DE LA DIAPOSITIVE" TextColor="#94A3B8" FontSize="10" FontAttributes="Bold"/>
                             <Picker x:Name="TextElementPicker" Title="Élément à modifier" TitleColor="White" TextColor="White"
                                     BackgroundColor="#1A2435" SelectedIndexChanged="OnTextElementChanged"/>
