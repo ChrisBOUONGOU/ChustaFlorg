@@ -323,14 +323,14 @@ function save(){{location.href='chustaflorg://canvas?target={encodedTarget}&html
             var htmlPart = query.FirstOrDefault(p => p.StartsWith("html="))?.Substring(5);
             if (htmlPart is null || SelectedSlide is not Slide slide) return;
             var html = Uri.UnescapeDataString(htmlPart);
-            var plain = Regex.Replace(WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]+>", " ")), @"\\s+", " ").Trim();
-            if (target == "title") { slide.TitleHtmlContent = html; slide.Title = plain; _canvasEditorCache["title"] = html; }
-            else if (target == "body") { slide.BodyHtmlContent = html; slide.Body = plain; _canvasEditorCache["body"] = html; }
+            var plain = Regex.Replace(WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]+>", " ")), @"\s+", " ").Trim();
+            if (target == "title") { slide.TitleHtmlContent = html; slide.Title = plain; _canvasEditorCache["title"] = html + "|" + slide.TitleFontFamily + "|" + slide.TitleFontSize + "|" + slide.TitleTextColor + "|" + slide.TitleAlignment; }
+            else if (target == "body") { slide.BodyHtmlContent = html; slide.Body = plain; _canvasEditorCache["body"] = html + "|" + slide.BodyFontFamily + "|" + slide.BodyFontSize + "|" + slide.BodyTextColor + "|" + slide.BodyAlignment; }
             else if (Guid.TryParse(target, out var id))
             {
                 var item = slide.TextElements.FirstOrDefault(t => t.Id == id);
                 if (item is null) return;
-                item.HtmlContent = html; item.Text = plain; _canvasEditorCache["custom:" + id] = html;
+                item.HtmlContent = html; item.Text = plain; _canvasEditorCache["custom:" + id] = html + "|" + item.FontFamily + "|" + item.FontSize + "|" + item.TextColor + "|" + item.Alignment;
             }
             PreviewTitle.Text = slide.Title; PreviewBody.Text = slide.Body;
             if (_activeSession is not null) _activeSession.NotifyContentChanged();
@@ -672,10 +672,11 @@ function save(){{location.href='chustaflorg://canvas?target={encodedTarget}&html
         PreviewBodyBorder.IsVisible = slide.BodyVisible;
         PreviewTitle.Text = slide.Title;
         var titleHtml = slide.TitleHtmlContent ?? WebUtility.HtmlEncode(slide.Title);
-        if (!_canvasEditorCache.TryGetValue("title", out var cachedTitle) || cachedTitle != titleHtml)
+        var titleSignature = titleHtml + "|" + slide.TitleFontFamily + "|" + slide.TitleFontSize + "|" + slide.TitleTextColor + "|" + slide.TitleAlignment;
+        if (!_canvasEditorCache.TryGetValue("title", out var cachedTitle) || cachedTitle != titleSignature)
         {
             PreviewTitleEditor.Source = new HtmlWebViewSource { Html = BuildCanvasEditorHtml(titleHtml, slide.TitleFontFamily, slide.TitleFontSize, slide.TitleTextColor, slide.TitleAlignment, "title") };
-            _canvasEditorCache["title"] = titleHtml;
+            _canvasEditorCache["title"] = titleSignature;
         }
         PreviewTitle.FontFamily = slide.TitleFontFamily;
         PreviewTitle.FontSize = slide.TitleFontSize;
@@ -684,10 +685,11 @@ function save(){{location.href='chustaflorg://canvas?target={encodedTarget}&html
 
         PreviewBody.Text = slide.Body;
         var bodyHtml = slide.BodyHtmlContent ?? WebUtility.HtmlEncode(slide.Body);
-        if (!_canvasEditorCache.TryGetValue("body", out var cachedBody) || cachedBody != bodyHtml)
+        var bodySignature = bodyHtml + "|" + slide.BodyFontFamily + "|" + slide.BodyFontSize + "|" + slide.BodyTextColor + "|" + slide.BodyAlignment;
+        if (!_canvasEditorCache.TryGetValue("body", out var cachedBody) || cachedBody != bodySignature)
         {
             PreviewBodyEditor.Source = new HtmlWebViewSource { Html = BuildCanvasEditorHtml(bodyHtml, slide.BodyFontFamily, slide.BodyFontSize, slide.BodyTextColor, slide.BodyAlignment, "body") };
-            _canvasEditorCache["body"] = bodyHtml;
+            _canvasEditorCache["body"] = bodySignature;
         }
         PreviewBody.FontFamily = slide.BodyFontFamily;
         PreviewBody.FontSize = slide.BodyFontSize;
@@ -738,10 +740,11 @@ function save(){{location.href='chustaflorg://canvas?target={encodedTarget}&html
             {
                 var key = "custom:" + item.Id;
                 var html = item.HtmlContent ?? WebUtility.HtmlEncode(item.Text);
-                if (!_canvasEditorCache.TryGetValue(key, out var cached) || cached != html)
+                var signature = html + "|" + item.FontFamily + "|" + item.FontSize + "|" + item.TextColor + "|" + item.Alignment;
+                if (!_canvasEditorCache.TryGetValue(key, out var cached) || cached != signature)
                 {
                     canvasEditor.Source = new HtmlWebViewSource { Html = BuildCanvasEditorHtml(html, item.FontFamily, item.FontSize, item.TextColor, item.Alignment, item.Id.ToString()) };
-                    _canvasEditorCache[key] = html;
+                    _canvasEditorCache[key] = signature;
                 }
             }
             border.Stroke = _selectedCustomText?.Id == item.Id ? Color.FromArgb("#FBBF24") : Color.FromArgb("#D8B46A");
