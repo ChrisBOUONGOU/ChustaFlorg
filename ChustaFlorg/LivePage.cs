@@ -164,8 +164,8 @@ public sealed class LivePage : ContentPage
             // Conserve exactement la même géométrie et les mêmes limites que l'aperçu.
             AbsoluteLayout.SetLayoutFlags(_title, Microsoft.Maui.Layouts.AbsoluteLayoutFlags.All);
             AbsoluteLayout.SetLayoutFlags(_body, Microsoft.Maui.Layouts.AbsoluteLayoutFlags.All);
-            AbsoluteLayout.SetLayoutBounds(_title, new Rect(slide.TitleX, slide.TitleY, 0.45, 0.20));
-            AbsoluteLayout.SetLayoutBounds(_body, new Rect(slide.BodyX, slide.BodyY, 0.55, 0.28));
+            AbsoluteLayout.SetLayoutBounds(_title, new Rect(slide.TitleX, slide.TitleY, slide.TitleWidth, slide.TitleHeight));
+            AbsoluteLayout.SetLayoutBounds(_body, new Rect(slide.BodyX, slide.BodyY, slide.BodyWidth, slide.BodyHeight));
         }
         _counter.Text = $"Diapositive {_session.CurrentIndex + 1} / {_session.Slides.Count}";
 
