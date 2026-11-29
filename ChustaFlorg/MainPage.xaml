@@ -168,7 +168,7 @@
                                 <Picker.Items><x:String>Gauche</x:String><x:String>Centre</x:String><x:String>Droite</x:String></Picker.Items>
                             </Picker>
                             <Label Text="DÉPLACEMENT" TextColor="#D8B46A" FontSize="10" FontAttributes="Bold"/>
-                            <Label Text="Cliquez sur le titre ou le contenu dans l'aperçu, puis faites-le glisser avec la souris." TextColor="#94A3B8" FontSize="11"/>
+                            <Label Text="Faites glisser le titre ou le contenu librement dans toute la diapositive. L'élément reste dans les limites de l'écran." TextColor="#94A3B8" FontSize="11"/>
                             <Label Text="CONSEIL" TextColor="#D8B46A" FontSize="10" FontAttributes="Bold"/>
                             <Label Text="Préparez et vérifiez vos diapositives avant de lancer la présentation." TextColor="#94A3B8" FontSize="11"/>
                             <Label x:Name="StatusLabel" Text="Prêt · Projet local" TextColor="#D8B46A" FontSize="11" LineBreakMode="WordWrap"/>
