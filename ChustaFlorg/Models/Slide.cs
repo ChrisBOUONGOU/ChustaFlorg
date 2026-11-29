@@ -1,5 +1,22 @@
 namespace ChustaFlorg.Models;
 
+public sealed class SlideTextElement
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public List<SlideTextElement> TextElements { get; set; } = new();
+    public bool TitleVisible { get; set; } = true;
+    public bool BodyVisible { get; set; } = true;
+    public string Text { get; set; } = "Nouveau texte";
+    public string FontFamily { get; set; } = "Arial";
+    public double FontSize { get; set; } = 28;
+    public string TextColor { get; set; } = "#FFFFFF";
+    public string Alignment { get; set; } = "Centre";
+    public double X { get; set; } = 0.25;
+    public double Y { get; set; } = 0.40;
+    public double Width { get; set; } = 0.50;
+    public double Height { get; set; } = 0.20;
+}
+
 public sealed class Slide
 {
     public Guid Id { get; set; } = Guid.NewGuid();
