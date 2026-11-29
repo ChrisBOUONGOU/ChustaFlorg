@@ -114,12 +114,6 @@
                                     <Label Text="✥" TextColor="White" FontSize="13" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" InputTransparent="True"/>
                                     <Border.GestureRecognizers><PanGestureRecognizer PanUpdated="OnTitlePanUpdated"/></Border.GestureRecognizers>
                                 </Border>
-                                <Border HorizontalOptions="Start" VerticalOptions="Start" WidthRequest="24" HeightRequest="22"
-                                        BackgroundColor="#263246" Stroke="#D8B46A" StrokeThickness="1"
-                                        StrokeShape="RoundRectangle 4" ZIndex="6">
-                                    <Label Text="✥" TextColor="White" FontSize="13" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" InputTransparent="True"/>
-                                    <Border.GestureRecognizers><PanGestureRecognizer PanUpdated="OnBodyPanUpdated"/></Border.GestureRecognizers>
-                                </Border>
                                 <Border HorizontalOptions="End" VerticalOptions="End" WidthRequest="22" HeightRequest="22"
                                         BackgroundColor="#D8B46A" Stroke="#111827" StrokeThickness="1"
                                         StrokeShape="RoundRectangle 4" ZIndex="5">
@@ -146,6 +140,12 @@
                                        HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
                                        LineBreakMode="WordWrap"/>
                                 <WebView x:Name="PreviewBodyEditor" Navigating="OnCanvasTextNavigating" BackgroundColor="Transparent"/>
+                                <Border HorizontalOptions="Start" VerticalOptions="Start" WidthRequest="24" HeightRequest="22"
+                                        BackgroundColor="#263246" Stroke="#D8B46A" StrokeThickness="1"
+                                        StrokeShape="RoundRectangle 4" ZIndex="6">
+                                    <Label Text="✥" TextColor="White" FontSize="13" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" InputTransparent="True"/>
+                                    <Border.GestureRecognizers><PanGestureRecognizer PanUpdated="OnBodyPanUpdated"/></Border.GestureRecognizers>
+                                </Border>
                                 <Border HorizontalOptions="End" VerticalOptions="End" WidthRequest="22" HeightRequest="22"
                                         BackgroundColor="#D8B46A" Stroke="#111827" StrokeThickness="1"
                                         StrokeShape="RoundRectangle 4" ZIndex="5">
