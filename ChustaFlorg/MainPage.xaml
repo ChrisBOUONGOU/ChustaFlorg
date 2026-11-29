@@ -160,6 +160,12 @@
                     <Border x:Name="InspectorPanel" BackgroundColor="#121A28" Stroke="#263246" StrokeThickness="1" Padding="14" StrokeShape="RoundRectangle 12">
                         <ScrollView><VerticalStackLayout Spacing="11">
                             <Label Text="PROPRIÉTÉS" TextColor="#D8B46A" FontSize="10" FontAttributes="Bold" CharacterSpacing="1.4"/>
+                            <Label Text="ÉLÉMENTS DE TEXTE" TextColor="#D8B46A" FontSize="10" FontAttributes="Bold"/>
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+                                <Button Text="+ Ajouter du texte" Clicked="OnAddTextElementClicked" BackgroundColor="#263246" TextColor="White" FontSize="11" Padding="7"/>
+                                <Button Grid.Column="1" Text="Supprimer l'élément" Clicked="OnDeleteTextElementClicked" BackgroundColor="#542536" TextColor="#FCA5A5" FontSize="11" Padding="7"/>
+                            </Grid>
+                            <Editor x:Name="SelectedElementTextEditor" Placeholder="Texte de l'élément sélectionné" TextColor="White" PlaceholderColor="#64748B" BackgroundColor="#1A2435" AutoSize="TextChanges" MinimumHeightRequest="75" TextChanged="OnSelectedElementTextChanged"/>
                             <Label Text="TEXTE DE LA DIAPOSITIVE" TextColor="#94A3B8" FontSize="10" FontAttributes="Bold"/>
                             <Picker x:Name="TextElementPicker" Title="Élément à modifier" TitleColor="White" TextColor="White"
                                     BackgroundColor="#1A2435" SelectedIndexChanged="OnTextElementChanged"/>
