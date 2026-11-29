@@ -181,6 +181,7 @@ public sealed class LivePage : ContentPage
                     _customLabels[item.Id] = label; _publicCanvas.Children.Add(label);
                 }
                 label.Text = item.Text; label.FontFamily = item.FontFamily; label.FontSize = item.FontSize; label.TextColor = Color.FromArgb(item.TextColor);
+                label.FontAttributes = (item.IsBold ? FontAttributes.Bold : FontAttributes.None) | (item.IsItalic ? FontAttributes.Italic : FontAttributes.None);
                 label.HorizontalTextAlignment = item.Alignment switch { "Gauche" => TextAlignment.Start, "Droite" => TextAlignment.End, _ => TextAlignment.Center };
                 AbsoluteLayout.SetLayoutFlags(label, Microsoft.Maui.Layouts.AbsoluteLayoutFlags.All);
                 AbsoluteLayout.SetLayoutBounds(label, new Rect(item.X, item.Y, item.Width, item.Height));
