@@ -314,20 +314,20 @@ public partial class MainPage : ContentPage
         if (SlidesList.SelectedItem is not Slide slide || PreviewCanvas.Width <= 0 || PreviewCanvas.Height <= 0)
             return;
 
-        // Les positions sont proportionnelles, mais les dimensions sont calculées
-        // en pixels réels pour que les limites correspondent exactement à la zone visible.
-        var elementWidth = PreviewCanvas.Width * (isTitle ? 0.45 : 0.55);
-        var elementHeight = PreviewCanvas.Height * (isTitle ? 0.20 : 0.28);
-        var maxX = Math.Max(0, (PreviewCanvas.Width - elementWidth) / PreviewCanvas.Width);
-        var maxY = Math.Max(0, (PreviewCanvas.Height - elementHeight) / PreviewCanvas.Height);
+        // Les positions peuvent aller jusqu'à 100 % de la largeur/hauteur :
+        // l'élément peut donc dépasser partiellement le bord droit ou inférieur.
+        // Les mêmes proportions sont utilisées dans l'écran Multi-Écran.
+        const double maxPosition = 1.0;
+        var elementWidth = isTitle ? 0.45 : 0.55;
+        var elementHeight = isTitle ? 0.20 : 0.28;
         var startX = isTitle ? slide.TitleX : slide.BodyX;
         var startY = isTitle ? slide.TitleY : slide.BodyY;
         var element = isTitle ? (View)PreviewTitleBorder : PreviewBodyBorder;
 
         if (e.StatusType == GestureStatus.Started)
         {
-            _dragStartX = Math.Clamp(startX, 0, maxX);
-            _dragStartY = Math.Clamp(startY, 0, maxY);
+            _dragStartX = Math.Clamp(startX, 0, maxPosition);
+            _dragStartY = Math.Clamp(startY, 0, maxPosition);
             _selectedTextElement = isTitle ? "Title" : "Body";
             _loadingEditor = true;
             TextElementPicker.SelectedItem = isTitle ? "Titre" : "Contenu";
@@ -340,8 +340,8 @@ public partial class MainPage : ContentPage
 
         if (e.StatusType == GestureStatus.Running)
         {
-            var newX = Math.Clamp(_dragStartX + e.TotalX / PreviewCanvas.Width, 0, maxX);
-            var newY = Math.Clamp(_dragStartY + e.TotalY / PreviewCanvas.Height, 0, maxY);
+            var newX = Math.Clamp(_dragStartX + e.TotalX / PreviewCanvas.Width, 0, maxPosition);
+            var newY = Math.Clamp(_dragStartY + e.TotalY / PreviewCanvas.Height, 0, maxPosition);
             if (isTitle)
             {
                 slide.TitleX = newX;
@@ -355,7 +355,7 @@ public partial class MainPage : ContentPage
 
             // Évite de reconstruire tout l'aperçu pendant le geste : cela peut
             // interrompre ou limiter le déplacement sur Windows.
-            AbsoluteLayout.SetLayoutFlags(element, Microsoft.Maui.Layouts.AbsoluteLayoutFlags.PositionProportional);
+            AbsoluteLayout.SetLayoutFlags(element, Microsoft.Maui.Layouts.AbsoluteLayoutFlags.All);
             AbsoluteLayout.SetLayoutBounds(element, new Rect(newX, newY, elementWidth, elementHeight));
         }
         else if (e.StatusType == GestureStatus.Completed)
@@ -394,12 +394,11 @@ public partial class MainPage : ContentPage
         PreviewBody.TextColor = Color.FromArgb(slide.BodyTextColor);
         PreviewBody.HorizontalTextAlignment = GetTextAlignment(slide.BodyAlignment);
 
-        var canvasWidth = Math.Max(1, PreviewCanvas.Width);
-        var canvasHeight = Math.Max(1, PreviewCanvas.Height);
-        AbsoluteLayout.SetLayoutFlags(PreviewTitleBorder, Microsoft.Maui.Layouts.AbsoluteLayoutFlags.PositionProportional);
-        AbsoluteLayout.SetLayoutFlags(PreviewBodyBorder, Microsoft.Maui.Layouts.AbsoluteLayoutFlags.PositionProportional);
-        AbsoluteLayout.SetLayoutBounds(PreviewTitleBorder, new Rect(slide.TitleX, slide.TitleY, canvasWidth * 0.45, canvasHeight * 0.20));
-        AbsoluteLayout.SetLayoutBounds(PreviewBodyBorder, new Rect(slide.BodyX, slide.BodyY, canvasWidth * 0.55, canvasHeight * 0.28));
+        // Géométrie normalisée identique à celle de l'écran public Multi-Écran.
+        AbsoluteLayout.SetLayoutFlags(PreviewTitleBorder, Microsoft.Maui.Layouts.AbsoluteLayoutFlags.All);
+        AbsoluteLayout.SetLayoutFlags(PreviewBodyBorder, Microsoft.Maui.Layouts.AbsoluteLayoutFlags.All);
+        AbsoluteLayout.SetLayoutBounds(PreviewTitleBorder, new Rect(slide.TitleX, slide.TitleY, 0.45, 0.20));
+        AbsoluteLayout.SetLayoutBounds(PreviewBodyBorder, new Rect(slide.BodyX, slide.BodyY, 0.55, 0.28));
         PreviewTitleBorder.Stroke = _selectedTextElement == "Title" ? Color.FromArgb("#D8B46A") : Colors.Transparent;
         PreviewBodyBorder.Stroke = _selectedTextElement == "Body" ? Color.FromArgb("#D8B46A") : Colors.Transparent;
 
