@@ -45,6 +45,7 @@ public sealed class LivePage : ContentPage
     private readonly LiveProductionSession _session;
     private readonly LiveScreenRole _role;
     private readonly Grid _root = new();
+    private readonly AbsoluteLayout _publicCanvas = new();
     private readonly Image _background = new() { Aspect = Aspect.AspectFill, Opacity = 0.72, IsVisible = false };
     private readonly Label _title = new() { FontSize = 26, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#D8B46A"), HorizontalTextAlignment = TextAlignment.Center };
     private readonly Label _body = new() { FontSize = 42, FontAttributes = FontAttributes.Bold, TextColor = Colors.White, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center };
@@ -73,16 +74,17 @@ public sealed class LivePage : ContentPage
     {
         if (_role == LiveScreenRole.Public)
         {
-            var publicContent = new VerticalStackLayout
-            {
-                Padding = 50,
-                Spacing = 28,
-                HorizontalOptions = LayoutOptions.Center,
-                VerticalOptions = LayoutOptions.Center,
-                Children = { _title, _body }
-            };
-            _root.Children.Add(_background);
-            _root.Children.Add(publicContent);
+            _publicCanvas.Children.Add(_background);
+            AbsoluteLayout.SetLayoutBounds(_background, new Rect(0, 0, 1, 1));
+            AbsoluteLayout.SetLayoutFlags(_background, AbsoluteLayoutFlags.All);
+            _publicCanvas.Children.Add(_title);
+            AbsoluteLayout.SetLayoutBounds(_title, new Rect(0.14, 0.16, 0.72, 0.24));
+            AbsoluteLayout.SetLayoutFlags(_title, AbsoluteLayoutFlags.All);
+            _publicCanvas.Children.Add(_body);
+            AbsoluteLayout.SetLayoutBounds(_body, new Rect(0.06, 0.49, 0.88, 0.36));
+            AbsoluteLayout.SetLayoutFlags(_body, AbsoluteLayoutFlags.All);
+            Content = _publicCanvas;
+            return;
         }
         else if (_role == LiveScreenRole.Stage)
         {
@@ -137,9 +139,30 @@ public sealed class LivePage : ContentPage
         _background.IsVisible = _background.Source is not null;
 
         _title.Text = slide.Title;
+        _title.FontFamily = slide.TitleFontFamily;
+        _title.FontSize = slide.TitleFontSize;
+        _title.TextColor = Color.FromArgb(slide.TitleTextColor);
+        _title.HorizontalTextAlignment = slide.TitleAlignment switch
+        {
+            "Gauche" => TextAlignment.Start,
+            "Droite" => TextAlignment.End,
+            _ => TextAlignment.Center
+        };
         _body.Text = slide.Body;
-        _title.TextColor = Color.FromArgb(slide.TextColor);
-        _body.TextColor = Color.FromArgb(slide.TextColor);
+        _body.FontFamily = slide.BodyFontFamily;
+        _body.FontSize = slide.BodyFontSize;
+        _body.TextColor = Color.FromArgb(slide.BodyTextColor);
+        _body.HorizontalTextAlignment = slide.BodyAlignment switch
+        {
+            "Gauche" => TextAlignment.Start,
+            "Droite" => TextAlignment.End,
+            _ => TextAlignment.Center
+        };
+        if (_role == LiveScreenRole.Public)
+        {
+            AbsoluteLayout.SetLayoutBounds(_title, new Rect(slide.TitleX, slide.TitleY, 0.72, 0.24));
+            AbsoluteLayout.SetLayoutBounds(_body, new Rect(slide.BodyX, slide.BodyY, 0.88, 0.36));
+        }
         _counter.Text = $"Diapositive {_session.CurrentIndex + 1} / {_session.Slides.Count}";
 
         var nextIndex = _session.CurrentIndex + 1;
