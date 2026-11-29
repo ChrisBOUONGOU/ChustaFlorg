@@ -4,6 +4,7 @@ public sealed class SlideTextElement
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Text { get; set; } = "Nouveau texte";
+    public string? HtmlContent { get; set; }
     public bool IsBold { get; set; }
     public bool IsItalic { get; set; }
     public string FontFamily { get; set; } = "Arial";
