@@ -196,11 +196,14 @@ public partial class MainPage : ContentPage
             return;
 
         _selectedIndex = _slides.IndexOf(slide);
+        _selectedCustomText = null;
+        _selectedTextElement = "Title";
         _loadingEditor = true;
         TitleEditor.Text = slide.Title;
         BodyEditor.Text = slide.Body;
         TransitionPicker.SelectedItem = slide.Transition;
-        TextElementPicker.SelectedItem = _selectedTextElement == "Title" ? "Titre" : "Contenu";
+        TextElementPicker.SelectedItem = "Titre";
+        SelectedElementTextEditor.Text = string.Empty;
         LoadSelectedTextStyle(slide);
         _loadingEditor = false;
         UpdatePreview();
@@ -303,7 +306,12 @@ public partial class MainPage : ContentPage
     {
         if (SlidesList.SelectedItem is not Slide slide || TextElementPicker.SelectedItem is not string selected)
             return;
-        if (selected == "Texte ajouté" && _selectedCustomText is not null) _selectedTextElement = "Custom";
+        if (selected == "Texte ajouté")
+        {
+            _selectedCustomText ??= slide.TextElements.LastOrDefault();
+            if (_selectedCustomText is null) return;
+            _selectedTextElement = "Custom";
+        }
         else { _selectedTextElement = selected == "Titre" ? "Title" : "Body"; _selectedCustomText = null; }
         _loadingEditor = true;
         LoadSelectedTextStyle(slide);
