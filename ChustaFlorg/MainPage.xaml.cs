@@ -234,6 +234,8 @@ public partial class MainPage : ContentPage
             FontSizeValueLabel.Text = $"{FontSizeSlider.Value:0} pt";
             TextAlignmentPicker.SelectedItem = _selectedCustomText.Alignment;
             SelectedElementTextEditor.Text = _selectedCustomText.Text;
+            BoldTextButton.BackgroundColor = _selectedCustomText.IsBold ? Color.FromArgb("#7A1F3D") : Color.FromArgb("#263246");
+            ItalicTextButton.BackgroundColor = _selectedCustomText.IsItalic ? Color.FromArgb("#7A1F3D") : Color.FromArgb("#263246");
             return;
         }
         FontFamilyPicker.SelectedItem = isTitle ? slide.TitleFontFamily : slide.BodyFontFamily;
@@ -241,6 +243,26 @@ public partial class MainPage : ContentPage
         FontSizeSlider.Value = Math.Clamp(isTitle ? slide.TitleFontSize : slide.BodyFontSize, 12, 96);
         FontSizeValueLabel.Text = $"{FontSizeSlider.Value:0} pt";
         TextAlignmentPicker.SelectedItem = isTitle ? slide.TitleAlignment : slide.BodyAlignment;
+        BoldTextButton.BackgroundColor = Color.FromArgb("#263246");
+        ItalicTextButton.BackgroundColor = Color.FromArgb("#263246");
+    }
+
+    private void OnBoldTextClicked(object? sender, EventArgs e)
+    {
+        if (_selectedCustomText is null) return;
+        _selectedCustomText.IsBold = !_selectedCustomText.IsBold;
+        BoldTextButton.BackgroundColor = _selectedCustomText.IsBold ? Color.FromArgb("#7A1F3D") : Color.FromArgb("#263246");
+        UpdatePreview();
+        ScheduleAutosave();
+    }
+
+    private void OnItalicTextClicked(object? sender, EventArgs e)
+    {
+        if (_selectedCustomText is null) return;
+        _selectedCustomText.IsItalic = !_selectedCustomText.IsItalic;
+        ItalicTextButton.BackgroundColor = _selectedCustomText.IsItalic ? Color.FromArgb("#7A1F3D") : Color.FromArgb("#263246");
+        UpdatePreview();
+        ScheduleAutosave();
     }
 
     private void OnSelectedElementTextChanged(object? sender, TextChangedEventArgs e)
@@ -579,6 +601,7 @@ public partial class MainPage : ContentPage
             if (border.Content is Grid grid && grid.Children.FirstOrDefault() is Label textLabel)
             {
                 textLabel.Text = item.Text; textLabel.FontFamily = item.FontFamily; textLabel.FontSize = item.FontSize; textLabel.TextColor = Color.FromArgb(item.TextColor);
+                textLabel.FontAttributes = (item.IsBold ? FontAttributes.Bold : FontAttributes.None) | (item.IsItalic ? FontAttributes.Italic : FontAttributes.None);
                 textLabel.HorizontalTextAlignment = item.Alignment switch { "Gauche" => TextAlignment.Start, "Droite" => TextAlignment.End, _ => TextAlignment.Center };
             }
             border.Stroke = _selectedCustomText?.Id == item.Id ? Color.FromArgb("#FBBF24") : Color.FromArgb("#D8B46A");
