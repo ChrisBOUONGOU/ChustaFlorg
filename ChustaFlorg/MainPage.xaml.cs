@@ -32,6 +32,8 @@ public partial class MainPage : ContentPage
     private bool _loadingEditor;
     private SlideTextElement? _selectedCustomText;
     private readonly Dictionary<Guid, Border> _customTextViews = new();
+    private readonly Dictionary<Guid, WebView> _customCanvasEditors = new();
+    private readonly Dictionary<string, string> _canvasEditorCache = new();
     private readonly Dictionary<Guid, double> _customResizeStartWidth = new();
     private readonly Dictionary<Guid, double> _customResizeStartHeight = new();
     private readonly Dictionary<Guid, double> _customDragStartX = new();
@@ -277,6 +279,65 @@ editor.addEventListener('mouseup',rememberSelection);
 editor.addEventListener('keyup',rememberSelection);
 function saveText(){{const html=encodeURIComponent(editor.innerHTML);window.location.href='chustaflorg://update?html='+html;}}
 </script></body></html>";
+    }
+
+
+    // Éditeur riche directement dans la diapositive : la sélection à la souris reste possible.
+    private static string BuildCanvasEditorHtml(string html, string fontFamily, double fontSize, string color, string alignment, string target)
+    {
+        var safeFont = WebUtility.HtmlEncode(fontFamily);
+        var safeColor = Regex.IsMatch(color ?? "", @"^#[0-9a-fA-F]{6}$") ? color : "#FFFFFF";
+        var align = alignment == "Gauche" ? "left" : alignment == "Droite" ? "right" : "center";
+        var encodedTarget = WebUtility.UrlEncode(target);
+        return $@"<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>
+<style>
+*{{box-sizing:border-box}}html,body{{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;color:{safeColor};font-family:'{safeFont}',Arial,sans-serif}}
+.toolbar{{height:27px;display:flex;gap:3px;align-items:center;opacity:.88}}button{{border:1px solid #D8B46A;border-radius:3px;background:#182235;color:white;font-size:11px;padding:2px 6px}}input{{width:23px;height:21px;padding:0;border:0;background:transparent}}
+#editor{{height:calc(100% - 29px);min-height:25px;overflow:auto;outline:none;white-space:pre-wrap;overflow-wrap:anywhere;text-align:{align};font-size:{fontSize}px;color:{safeColor};font-family:'{safeFont}',Arial,sans-serif;user-select:text;-webkit-user-select:text;cursor:text}}
+</style></head><body><div class='toolbar'>
+<button onmousedown='event.preventDefault()' onclick=""fmt('bold')""><b>G</b></button>
+<button onmousedown='event.preventDefault()' onclick=""fmt('italic')""><i>I</i></button>
+<input aria-label='Couleur' type='color' value='{safeColor}' onmousedown='event.preventDefault()' onchange='colorText(this.value)'>
+<button onmousedown='event.preventDefault()' onclick='save()'>✓</button></div>
+<div id='editor' contenteditable='true' spellcheck='true'>{html}</div>
+<script>
+const ed=document.getElementById('editor');let range=null;
+function remember(){{let s=getSelection();if(s&&s.rangeCount&&ed.contains(s.anchorNode))range=s.getRangeAt(0).cloneRange();}}
+function restore(){{if(!range)return;ed.focus();let s=getSelection();s.removeAllRanges();s.addRange(range);}}
+function fmt(cmd){{restore();document.execCommand(cmd,false,null);remember();}}
+function colorText(v){{restore();document.execCommand('foreColor',false,v);remember();}}
+document.addEventListener('selectionchange',remember);ed.addEventListener('mouseup',remember);ed.addEventListener('keyup',remember);
+function save(){{location.href='chustaflorg://canvas?target={encodedTarget}&html='+encodeURIComponent(ed.innerHTML);}}
+</script></body></html>";
+    }
+
+    private void OnCanvasTextNavigating(object? sender, WebNavigatingEventArgs e)
+    {
+        const string prefix = "chustaflorg://canvas?";
+        if (!e.Url.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return;
+        e.Cancel = true;
+        try
+        {
+            var query = e.Url.Substring(prefix.Length).Split('&');
+            var target = Uri.UnescapeDataString(query.FirstOrDefault(p => p.StartsWith("target="))?.Substring(7) ?? "");
+            var htmlPart = query.FirstOrDefault(p => p.StartsWith("html="))?.Substring(5);
+            if (htmlPart is null || SelectedSlide is not Slide slide) return;
+            var html = Uri.UnescapeDataString(htmlPart);
+            var plain = Regex.Replace(WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]+>", " ")), @"\\s+", " ").Trim();
+            if (target == "title") { slide.TitleHtmlContent = html; slide.Title = plain; _canvasEditorCache["title"] = html; }
+            else if (target == "body") { slide.BodyHtmlContent = html; slide.Body = plain; _canvasEditorCache["body"] = html; }
+            else if (Guid.TryParse(target, out var id))
+            {
+                var item = slide.TextElements.FirstOrDefault(t => t.Id == id);
+                if (item is null) return;
+                item.HtmlContent = html; item.Text = plain; _canvasEditorCache["custom:" + id] = html;
+            }
+            PreviewTitle.Text = slide.Title; PreviewBody.Text = slide.Body;
+            if (_activeSession is not null) _activeSession.NotifyContentChanged();
+            ScheduleAutosave();
+            SetStatus("Modification du texte enregistrée.");
+        }
+        catch (Exception ex) { SetStatus("Erreur d'enregistrement du texte : " + ex.Message); }
     }
 
     private void OnRichTextEditorNavigating(object? sender, WebNavigatingEventArgs e)
@@ -594,6 +655,11 @@ function saveText(){{const html=encodeURIComponent(editor.innerHTML);window.loca
 
     private void UpdatePreview()
     {
+        // Le changement de diapositive recharge le contenu des éditeurs intégrés.
+        var currentSlideId = SelectedSlide?.Id.ToString() ?? string.Empty;
+        if (_canvasEditorCache.TryGetValue("__slide", out var previousSlide) && previousSlide != currentSlideId)
+        { _canvasEditorCache.Remove("title"); _canvasEditorCache.Remove("body"); }
+        _canvasEditorCache["__slide"] = currentSlideId;
         if (_slides.Count == 0)
         {
             PreviewTitle.Text = "Aucune diapositive";
@@ -605,12 +671,24 @@ function saveText(){{const html=encodeURIComponent(editor.innerHTML);window.loca
         PreviewTitleBorder.IsVisible = slide.TitleVisible;
         PreviewBodyBorder.IsVisible = slide.BodyVisible;
         PreviewTitle.Text = slide.Title;
+        var titleHtml = slide.TitleHtmlContent ?? WebUtility.HtmlEncode(slide.Title);
+        if (!_canvasEditorCache.TryGetValue("title", out var cachedTitle) || cachedTitle != titleHtml)
+        {
+            PreviewTitleEditor.Source = new HtmlWebViewSource { Html = BuildCanvasEditorHtml(titleHtml, slide.TitleFontFamily, slide.TitleFontSize, slide.TitleTextColor, slide.TitleAlignment, "title") };
+            _canvasEditorCache["title"] = titleHtml;
+        }
         PreviewTitle.FontFamily = slide.TitleFontFamily;
         PreviewTitle.FontSize = slide.TitleFontSize;
         PreviewTitle.TextColor = Color.FromArgb(slide.TitleTextColor);
         PreviewTitle.HorizontalTextAlignment = GetTextAlignment(slide.TitleAlignment);
 
         PreviewBody.Text = slide.Body;
+        var bodyHtml = slide.BodyHtmlContent ?? WebUtility.HtmlEncode(slide.Body);
+        if (!_canvasEditorCache.TryGetValue("body", out var cachedBody) || cachedBody != bodyHtml)
+        {
+            PreviewBodyEditor.Source = new HtmlWebViewSource { Html = BuildCanvasEditorHtml(bodyHtml, slide.BodyFontFamily, slide.BodyFontSize, slide.BodyTextColor, slide.BodyAlignment, "body") };
+            _canvasEditorCache["body"] = bodyHtml;
+        }
         PreviewBody.FontFamily = slide.BodyFontFamily;
         PreviewBody.FontSize = slide.BodyFontSize;
         PreviewBody.TextColor = Color.FromArgb(slide.BodyTextColor);
@@ -636,25 +714,35 @@ function saveText(){{const html=encodeURIComponent(editor.innerHTML);window.loca
         {
             PreviewCanvas.Children.Remove(_customTextViews[stale]);
             _customTextViews.Remove(stale);
+            _customCanvasEditors.Remove(stale);
+            _canvasEditorCache.Remove("custom:" + stale);
         }
         slide.TextElements ??= new List<SlideTextElement>();
         foreach (var item in slide.TextElements)
         {
             if (!_customTextViews.TryGetValue(item.Id, out var border))
             {
-                var label = new Label { LineBreakMode = LineBreakMode.WordWrap, VerticalTextAlignment = TextAlignment.Center };
+                var editor = new WebView { BackgroundColor = Colors.Transparent };
+                editor.Navigating += OnCanvasTextNavigating;
+                _customCanvasEditors[item.Id] = editor;
+                var move = new Border { WidthRequest = 24, HeightRequest = 22, BackgroundColor = Color.FromArgb("#263246"), Stroke = Color.FromArgb("#D8B46A"), StrokeThickness = 1, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 4 }, HorizontalOptions = LayoutOptions.Start, VerticalOptions = LayoutOptions.Start, ZIndex = 6, Content = new Label { Text = "✥", TextColor = Colors.White, FontSize = 13, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center, InputTransparent = true } };
                 var resize = new Border { WidthRequest = 22, HeightRequest = 22, BackgroundColor = Color.FromArgb("#D8B46A"), Stroke = Color.FromArgb("#111827"), StrokeThickness = 1, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 4 }, HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.End, ZIndex = 5, Content = new Label { Text = "↘", TextColor = Color.FromArgb("#111827"), FontSize = 15, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center, InputTransparent = true } };
-                var inner = new Grid(); inner.Children.Add(label); inner.Children.Add(resize);
+                var inner = new Grid(); inner.Children.Add(editor); inner.Children.Add(move); inner.Children.Add(resize);
                 border = new Border { BackgroundColor = Colors.Transparent, Stroke = Color.FromArgb("#D8B46A"), StrokeThickness = 2, Padding = 8, Content = inner };
-                var pan = new PanGestureRecognizer(); pan.PanUpdated += (_, e) => UpdateCustomElementPosition(item, border, e); border.GestureRecognizers.Add(pan);
-                var tap = new TapGestureRecognizer(); tap.Tapped += (_, _) => SelectCustomTextElement(slide, item); border.GestureRecognizers.Add(tap);
+                var pan = new PanGestureRecognizer(); pan.PanUpdated += (_, e) => UpdateCustomElementPosition(item, border, e); move.GestureRecognizers.Add(pan);
+                var tap = new TapGestureRecognizer(); tap.Tapped += (_, _) => SelectCustomTextElement(slide, item); move.GestureRecognizers.Add(tap);
                 var resizePan = new PanGestureRecognizer(); resizePan.PanUpdated += (_, e) => UpdateCustomElementSize(item, border, e); resize.GestureRecognizers.Add(resizePan);
                 PreviewCanvas.Children.Add(border); _customTextViews[item.Id] = border;
             }
-            if (border.Content is Grid grid && grid.Children.FirstOrDefault() is Label textLabel)
+            if (_customCanvasEditors.TryGetValue(item.Id, out var canvasEditor))
             {
-                textLabel.FormattedText = CreateFormattedText(item); textLabel.FontFamily = item.FontFamily; textLabel.FontSize = item.FontSize; textLabel.TextColor = Color.FromArgb(item.TextColor);
-                textLabel.HorizontalTextAlignment = item.Alignment switch { "Gauche" => TextAlignment.Start, "Droite" => TextAlignment.End, _ => TextAlignment.Center };
+                var key = "custom:" + item.Id;
+                var html = item.HtmlContent ?? WebUtility.HtmlEncode(item.Text);
+                if (!_canvasEditorCache.TryGetValue(key, out var cached) || cached != html)
+                {
+                    canvasEditor.Source = new HtmlWebViewSource { Html = BuildCanvasEditorHtml(html, item.FontFamily, item.FontSize, item.TextColor, item.Alignment, item.Id.ToString()) };
+                    _canvasEditorCache[key] = html;
+                }
             }
             border.Stroke = _selectedCustomText?.Id == item.Id ? Color.FromArgb("#FBBF24") : Color.FromArgb("#D8B46A");
             AbsoluteLayout.SetLayoutFlags(border, Microsoft.Maui.Layouts.AbsoluteLayoutFlags.All);
