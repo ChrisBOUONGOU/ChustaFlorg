@@ -50,6 +50,7 @@ public sealed class LivePage : ContentPage
     private readonly Image _background = new() { Aspect = Aspect.AspectFill, Opacity = 0.72, IsVisible = false };
     private readonly Label _title = new() { FontSize = 26, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#D8B46A"), HorizontalTextAlignment = TextAlignment.Center };
     private readonly Label _body = new() { FontSize = 42, FontAttributes = FontAttributes.Bold, TextColor = Colors.White, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center };
+    private readonly Dictionary<Guid, Label> _customLabels = new();
     private readonly Label _counter = new() { FontSize = 13, TextColor = Color.FromArgb("#CBD5E1"), HorizontalTextAlignment = TextAlignment.Center };
     private readonly Label _nextTitle = new() { FontSize = 20, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#D8B46A"), HorizontalTextAlignment = TextAlignment.Center };
     private readonly Label _nextBody = new() { FontSize = 27, FontAttributes = FontAttributes.Bold, TextColor = Colors.White, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center };
@@ -139,6 +140,8 @@ public sealed class LivePage : ContentPage
             : null;
         _background.IsVisible = _background.Source is not null;
 
+        _title.IsVisible = slide.TitleVisible;
+        _body.IsVisible = slide.BodyVisible;
         _title.Text = slide.Title;
         _title.FontFamily = slide.TitleFontFamily;
         _title.FontSize = slide.TitleFontSize;
@@ -166,6 +169,22 @@ public sealed class LivePage : ContentPage
             AbsoluteLayout.SetLayoutFlags(_body, Microsoft.Maui.Layouts.AbsoluteLayoutFlags.All);
             AbsoluteLayout.SetLayoutBounds(_title, new Rect(slide.TitleX, slide.TitleY, slide.TitleWidth, slide.TitleHeight));
             AbsoluteLayout.SetLayoutBounds(_body, new Rect(slide.BodyX, slide.BodyY, slide.BodyWidth, slide.BodyHeight));
+            foreach (var stale in _customLabels.Keys.Where(id => slide.TextElements.All(item => item.Id != id)).ToList())
+            {
+                _publicCanvas.Children.Remove(_customLabels[stale]); _customLabels.Remove(stale);
+            }
+            foreach (var item in slide.TextElements)
+            {
+                if (!_customLabels.TryGetValue(item.Id, out var label))
+                {
+                    label = new Label { LineBreakMode = LineBreakMode.WordWrap, VerticalTextAlignment = TextAlignment.Center };
+                    _customLabels[item.Id] = label; _publicCanvas.Children.Add(label);
+                }
+                label.Text = item.Text; label.FontFamily = item.FontFamily; label.FontSize = item.FontSize; label.TextColor = Color.FromArgb(item.TextColor);
+                label.HorizontalTextAlignment = item.Alignment switch { "Gauche" => TextAlignment.Start, "Droite" => TextAlignment.End, _ => TextAlignment.Center };
+                AbsoluteLayout.SetLayoutFlags(label, Microsoft.Maui.Layouts.AbsoluteLayoutFlags.All);
+                AbsoluteLayout.SetLayoutBounds(label, new Rect(item.X, item.Y, item.Width, item.Height));
+            }
         }
         _counter.Text = $"Diapositive {_session.CurrentIndex + 1} / {_session.Slides.Count}";
 
