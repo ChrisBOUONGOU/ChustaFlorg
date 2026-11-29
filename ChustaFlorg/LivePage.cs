@@ -161,8 +161,8 @@ public sealed class LivePage : ContentPage
         };
         if (_role == LiveScreenRole.Public)
         {
-            AbsoluteLayout.SetLayoutBounds(_title, new Rect(slide.TitleX, slide.TitleY, 0.60, 0.24));
-            AbsoluteLayout.SetLayoutBounds(_body, new Rect(slide.BodyX, slide.BodyY, 0.70, 0.36));
+            AbsoluteLayout.SetLayoutBounds(_title, new Rect(slide.TitleX, slide.TitleY, 0.45, 0.20));
+            AbsoluteLayout.SetLayoutBounds(_body, new Rect(slide.BodyX, slide.BodyY, 0.55, 0.28));
         }
         _counter.Text = $"Diapositive {_session.CurrentIndex + 1} / {_session.Slides.Count}";
 
