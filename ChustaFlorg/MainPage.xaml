@@ -90,16 +90,37 @@
                         <Label Grid.Column="1" Text="LOCAL" TextColor="#86EFAC"
                                FontSize="9" FontAttributes="Bold"/>
                     </Grid>
-                    <Image x:Name="PreviewBackground" Grid.Row="1" Aspect="AspectFill" IsVisible="False" Opacity="0.55"/>
-                    <VerticalStackLayout Grid.Row="1" Spacing="18"
-                                         HorizontalOptions="Center" VerticalOptions="Center"
-                                         MaximumWidthRequest="760">
-                        <Label x:Name="PreviewTitle" Text="Bienvenue" TextColor="#D8B46A"
-                               FontSize="23" FontAttributes="Bold" HorizontalTextAlignment="Center"/>
-                        <Label x:Name="PreviewBody" Text="Votre présentation commence ici"
-                               TextColor="White" FontSize="32" FontAttributes="Bold"
-                               HorizontalTextAlignment="Center" HorizontalOptions="Center"/>
-                    </VerticalStackLayout>
+                    <AbsoluteLayout x:Name="PreviewCanvas" Grid.Row="1" BackgroundColor="Transparent">
+                        <Image x:Name="PreviewBackground" Aspect="AspectFill" IsVisible="False" Opacity="0.55"
+                               InputTransparent="True"
+                               AbsoluteLayout.LayoutBounds="0,0,1,1"
+                               AbsoluteLayout.LayoutFlags="All"/>
+                        <Border x:Name="PreviewTitleBorder" BackgroundColor="#202C40" Opacity="0.96"
+                                Stroke="#D8B46A" StrokeThickness="2" Padding="8"
+                                AbsoluteLayout.LayoutBounds="0.04,0.16,0.92,0.25"
+                                AbsoluteLayout.LayoutFlags="All">
+                            <Border.GestureRecognizers>
+                                <PanGestureRecognizer PanUpdated="OnTitlePanUpdated"/>
+                                <TapGestureRecognizer Tapped="OnTitleElementTapped"/>
+                            </Border.GestureRecognizers>
+                            <Label x:Name="PreviewTitle" Text="Bienvenue" TextColor="#D8B46A"
+                                   FontSize="23" FontAttributes="Bold" HorizontalTextAlignment="Center"
+                                   VerticalTextAlignment="Center" LineBreakMode="WordWrap"/>
+                        </Border>
+                        <Border x:Name="PreviewBodyBorder" BackgroundColor="#202C40" Opacity="0.96"
+                                Stroke="Transparent" StrokeThickness="2" Padding="8"
+                                AbsoluteLayout.LayoutBounds="0.04,0.49,0.92,0.38"
+                                AbsoluteLayout.LayoutFlags="All">
+                            <Border.GestureRecognizers>
+                                <PanGestureRecognizer PanUpdated="OnBodyPanUpdated"/>
+                                <TapGestureRecognizer Tapped="OnBodyElementTapped"/>
+                            </Border.GestureRecognizers>
+                            <Label x:Name="PreviewBody" Text="Votre présentation commence ici"
+                                   TextColor="White" FontSize="32" FontAttributes="Bold"
+                                   HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
+                                   LineBreakMode="WordWrap"/>
+                        </Border>
+                    </AbsoluteLayout>
                     <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="8">
                         <Button Text="← Précédente" Clicked="OnPreviousClicked"
                                 BackgroundColor="#202C40" TextColor="White" FontSize="12"/>
@@ -115,10 +136,39 @@
                     <Border x:Name="InspectorPanel" BackgroundColor="#121A28" Stroke="#263246" StrokeThickness="1" Padding="14" StrokeShape="RoundRectangle 12">
                         <ScrollView><VerticalStackLayout Spacing="11">
                             <Label Text="PROPRIÉTÉS" TextColor="#D8B46A" FontSize="10" FontAttributes="Bold" CharacterSpacing="1.4"/>
+                            <Label Text="TEXTE DE LA DIAPOSITIVE" TextColor="#94A3B8" FontSize="10" FontAttributes="Bold"/>
+                            <Picker x:Name="TextElementPicker" Title="Élément à modifier" TitleColor="White" TextColor="White"
+                                    BackgroundColor="#1A2435" SelectedIndexChanged="OnTextElementChanged"/>
                             <Label Text="TITRE" TextColor="#94A3B8" FontSize="10" FontAttributes="Bold"/>
                             <Entry x:Name="TitleEditor" Placeholder="Titre de la diapositive" TextColor="White" PlaceholderColor="#64748B" BackgroundColor="#1A2435" TextChanged="OnEditorChanged"/>
                             <Label Text="CONTENU" TextColor="#94A3B8" FontSize="10" FontAttributes="Bold"/>
-                            <Editor x:Name="BodyEditor" Placeholder="Saisissez le texte à afficher…" TextColor="White" PlaceholderColor="#64748B" BackgroundColor="#1A2435" AutoSize="TextChanges" MinimumHeightRequest="210" TextChanged="OnEditorChanged"/>
+                            <Editor x:Name="BodyEditor" Placeholder="Saisissez le texte à afficher…" TextColor="White" PlaceholderColor="#64748B" BackgroundColor="#1A2435" AutoSize="TextChanges" MinimumHeightRequest="130" TextChanged="OnEditorChanged"/>
+                            <BoxView HeightRequest="1" Color="#334155"/>
+                            <Label Text="MISE EN FORME DE L'ÉLÉMENT SÉLECTIONNÉ" TextColor="#D8B46A" FontSize="10" FontAttributes="Bold"/>
+                            <Label Text="Police d'écriture" TextColor="#94A3B8" FontSize="10"/>
+                            <Picker x:Name="FontFamilyPicker" Title="Choisir une police" TitleColor="White" TextColor="White"
+                                    BackgroundColor="#1A2435" SelectedIndexChanged="OnTextStyleChanged"/>
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                <VerticalStackLayout Spacing="4">
+                                    <Label Text="Couleur (hexadécimale)" TextColor="#94A3B8" FontSize="10"/>
+                                    <Entry x:Name="TextColorEditor" Placeholder="#FFFFFF" Text="#FFFFFF" TextColor="White"
+                                           PlaceholderColor="#64748B" BackgroundColor="#1A2435"
+                                           TextChanged="OnTextStyleChanged"/>
+                                </VerticalStackLayout>
+                                <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                    <Label Text="Taille du texte" TextColor="#94A3B8" FontSize="10"/>
+                                    <Label x:Name="FontSizeValueLabel" Text="32 pt" TextColor="White" FontSize="12"/>
+                                </VerticalStackLayout>
+                            </Grid>
+                            <Slider x:Name="FontSizeSlider" Minimum="12" Maximum="96" Value="32"
+                                    ValueChanged="OnFontSizeChanged"/>
+                            <Label Text="Alignement du texte" TextColor="#94A3B8" FontSize="10"/>
+                            <Picker x:Name="TextAlignmentPicker" Title="Alignement" TitleColor="White" TextColor="White"
+                                    BackgroundColor="#1A2435" SelectedIndexChanged="OnTextStyleChanged">
+                                <Picker.Items><x:String>Gauche</x:String><x:String>Centre</x:String><x:String>Droite</x:String></Picker.Items>
+                            </Picker>
+                            <Label Text="DÉPLACEMENT" TextColor="#D8B46A" FontSize="10" FontAttributes="Bold"/>
+                            <Label Text="Cliquez sur le titre ou le contenu dans l'aperçu, puis faites-le glisser avec la souris." TextColor="#94A3B8" FontSize="11"/>
                             <Label Text="CONSEIL" TextColor="#D8B46A" FontSize="10" FontAttributes="Bold"/>
                             <Label Text="Préparez et vérifiez vos diapositives avant de lancer la présentation." TextColor="#94A3B8" FontSize="11"/>
                             <Label x:Name="StatusLabel" Text="Prêt · Projet local" TextColor="#D8B46A" FontSize="11" LineBreakMode="WordWrap"/>
