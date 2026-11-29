@@ -562,6 +562,8 @@ public partial class MainPage : ContentPage
         ApplicationThemeService.Apply(this, themeName);
         if (BibleContentHost.Content is BiblePage biblePage)
             biblePage.ApplyApplicationTheme(themeName);
+        if (WorshipContentHost.Content is WorshipPage worshipPage)
+            worshipPage.ApplyApplicationTheme(themeName);
         ApplicationThemeStatusLabel.Text = "Thème actif : " + themeName;
         SetStatus("Apparence de l'application mise à jour : " + themeName + ".");
     }
