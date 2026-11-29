@@ -79,10 +79,10 @@ public sealed class LivePage : ContentPage
             AbsoluteLayout.SetLayoutBounds(_background, new Rect(0, 0, 1, 1));
             AbsoluteLayout.SetLayoutFlags(_background, Microsoft.Maui.Layouts.AbsoluteLayoutFlags.All);
             _publicCanvas.Children.Add(_title);
-            AbsoluteLayout.SetLayoutBounds(_title, new Rect(0.14, 0.16, 0.72, 0.24));
+            AbsoluteLayout.SetLayoutBounds(_title, new Rect(0.14, 0.16, 0.60, 0.24));
             AbsoluteLayout.SetLayoutFlags(_title, Microsoft.Maui.Layouts.AbsoluteLayoutFlags.All);
             _publicCanvas.Children.Add(_body);
-            AbsoluteLayout.SetLayoutBounds(_body, new Rect(0.06, 0.49, 0.88, 0.36));
+            AbsoluteLayout.SetLayoutBounds(_body, new Rect(0.06, 0.49, 0.70, 0.36));
             AbsoluteLayout.SetLayoutFlags(_body, Microsoft.Maui.Layouts.AbsoluteLayoutFlags.All);
             Content = _publicCanvas;
             return;
@@ -161,8 +161,8 @@ public sealed class LivePage : ContentPage
         };
         if (_role == LiveScreenRole.Public)
         {
-            AbsoluteLayout.SetLayoutBounds(_title, new Rect(slide.TitleX, slide.TitleY, 0.72, 0.24));
-            AbsoluteLayout.SetLayoutBounds(_body, new Rect(slide.BodyX, slide.BodyY, 0.88, 0.36));
+            AbsoluteLayout.SetLayoutBounds(_title, new Rect(slide.TitleX, slide.TitleY, 0.60, 0.24));
+            AbsoluteLayout.SetLayoutBounds(_body, new Rect(slide.BodyX, slide.BodyY, 0.70, 0.36));
         }
         _counter.Text = $"Diapositive {_session.CurrentIndex + 1} / {_session.Slides.Count}";
 
