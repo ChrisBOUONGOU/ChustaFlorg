@@ -248,11 +248,35 @@ public partial class MainPage : ContentPage
     private string BuildRichTextEditorHtml(string initialHtml)
     {
         return $@"<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width, initial-scale=1'>
-<style>body{{margin:0;padding:8px;background:#1A2435;color:#fff;font-family:Arial}}.toolbar{{display:flex;gap:7px;margin-bottom:8px;align-items:center}}button{{background:#263246;color:white;border:1px solid #475569;border-radius:5px;padding:7px 12px}}#editor{{min-height:95px;padding:9px;border:1px solid #475569;border-radius:5px;outline:none;white-space:pre-wrap;overflow-wrap:anywhere}}input{{width:30px;height:30px}}</style></head><body>
-<div class='toolbar'><button onmousedown=""event.preventDefault();document.execCommand('bold')"">G · Gras</button><button onmousedown=""event.preventDefault();document.execCommand('italic')""><i>I · Italique</i></button><label>🎨 <input type='color' value='#ffffff' oninput=""document.execCommand('foreColor',false,this.value)""></label></div>
+<style>
+*{{box-sizing:border-box}} body{{margin:0;padding:8px;background:#1A2435;color:#fff;font-family:Arial,sans-serif}}
+.toolbar{{display:flex;gap:7px;margin-bottom:8px;align-items:center;flex-wrap:wrap}}
+button{{background:#263246;color:white;border:1px solid #64748b;border-radius:5px;padding:8px 12px;cursor:pointer}}
+button:active{{background:#7A1F3D}} #save{{background:#7A1F3D;border-color:#D8B46A}}
+#editor{{min-height:100px;padding:10px;border:1px solid #64748b;border-radius:5px;outline:none;white-space:pre-wrap;overflow-wrap:anywhere;cursor:text;user-select:text;-webkit-user-select:text}}
+#editor:focus{{border-color:#D8B46A}} .hint{{font-size:11px;color:#cbd5e1;margin:0 0 7px}}
+input{{width:32px;height:32px;vertical-align:middle;cursor:pointer}}
+</style></head><body>
+<p class='hint'>Cliquez dans le texte, faites glisser la souris pour sélectionner un mot, puis choisissez son format.</p>
+<div class='toolbar'>
+<button type='button' onmousedown='event.preventDefault()' onclick=""format('bold')""><b>G</b> Gras</button>
+<button type='button' onmousedown='event.preventDefault()' onclick=""format('italic')""><i>I</i> Italique</button>
+<label title='Couleur de la sélection'>🎨 <input id='textColor' type='color' value='#ffffff' onchange='applyColor(this.value)'></label>
+<button id='save' type='button' onclick='saveText()'>Enregistrer</button>
+</div>
 <div id='editor' contenteditable='true' spellcheck='true'>{initialHtml}</div>
-<script>const editor=document.getElementById('editor');editor.addEventListener('input',()=>{{window.location.href='chustaflorg://update?html='+encodeURIComponent(editor.innerHTML);}});</script>
-</body></html>";
+<script>
+const editor=document.getElementById('editor');
+let savedRange=null;
+function rememberSelection(){{const selection=window.getSelection();if(selection&&selection.rangeCount&&editor.contains(selection.anchorNode))savedRange=selection.getRangeAt(0).cloneRange();}}
+function restoreSelection(){{if(!savedRange)return;editor.focus();const selection=window.getSelection();selection.removeAllRanges();selection.addRange(savedRange);}}
+function format(command){{restoreSelection();document.execCommand(command,false,null);rememberSelection();}}
+function applyColor(color){{restoreSelection();document.execCommand('foreColor',false,color);rememberSelection();}}
+document.addEventListener('selectionchange',rememberSelection);
+editor.addEventListener('mouseup',rememberSelection);
+editor.addEventListener('keyup',rememberSelection);
+function saveText(){{const html=encodeURIComponent(editor.innerHTML);window.location.href='chustaflorg://update?html='+html;}}
+</script></body></html>";
     }
 
     private void OnRichTextEditorNavigating(object? sender, WebNavigatingEventArgs e)
@@ -263,9 +287,10 @@ public partial class MainPage : ContentPage
         if (_selectedCustomText is null) return;
         var html = Uri.UnescapeDataString(e.Url.Substring(prefix.Length));
         _selectedCustomText.HtmlContent = html;
-        _selectedCustomText.Text = Regex.Replace(WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]+>", " ")), @"\s+", " ").Trim();
+        _selectedCustomText.Text = Regex.Replace(WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]+>", " ")), @"\\s+", " ").Trim();
         UpdatePreview();
         ScheduleAutosave();
+        SetStatus("Texte et mise en forme enregistrés.");
     }
 
     private static FormattedString CreateFormattedText(SlideTextElement item)
