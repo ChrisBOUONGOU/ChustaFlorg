@@ -314,23 +314,27 @@ public partial class MainPage : ContentPage
         if (SlidesList.SelectedItem is not Slide slide || PreviewCanvas.Width <= 0 || PreviewCanvas.Height <= 0)
             return;
 
+        // Les positions sont proportionnelles, mais les dimensions sont calculées
+        // en pixels réels pour que les limites correspondent exactement à la zone visible.
+        var elementWidth = PreviewCanvas.Width * (isTitle ? 0.45 : 0.55);
+        var elementHeight = PreviewCanvas.Height * (isTitle ? 0.20 : 0.28);
+        var maxX = Math.Max(0, (PreviewCanvas.Width - elementWidth) / PreviewCanvas.Width);
+        var maxY = Math.Max(0, (PreviewCanvas.Height - elementHeight) / PreviewCanvas.Height);
         var startX = isTitle ? slide.TitleX : slide.BodyX;
         var startY = isTitle ? slide.TitleY : slide.BodyY;
-        var elementWidth = isTitle ? 0.45 : 0.55;
-        var elementHeight = isTitle ? 0.20 : 0.28;
-        var maxX = 1.0 - elementWidth;
-        var maxY = 1.0 - elementHeight;
+        var element = isTitle ? (View)PreviewTitleBorder : PreviewBodyBorder;
 
         if (e.StatusType == GestureStatus.Started)
         {
-            _dragStartX = startX;
-            _dragStartY = startY;
+            _dragStartX = Math.Clamp(startX, 0, maxX);
+            _dragStartY = Math.Clamp(startY, 0, maxY);
             _selectedTextElement = isTitle ? "Title" : "Body";
             _loadingEditor = true;
             TextElementPicker.SelectedItem = isTitle ? "Titre" : "Contenu";
             LoadSelectedTextStyle(slide);
             _loadingEditor = false;
-            UpdatePreview();
+            PreviewTitleBorder.Stroke = isTitle ? Color.FromArgb("#D8B46A") : Colors.Transparent;
+            PreviewBodyBorder.Stroke = isTitle ? Colors.Transparent : Color.FromArgb("#D8B46A");
             return;
         }
 
@@ -348,7 +352,11 @@ public partial class MainPage : ContentPage
                 slide.BodyX = newX;
                 slide.BodyY = newY;
             }
-            UpdatePreview();
+
+            // Évite de reconstruire tout l'aperçu pendant le geste : cela peut
+            // interrompre ou limiter le déplacement sur Windows.
+            AbsoluteLayout.SetLayoutFlags(element, Microsoft.Maui.Layouts.AbsoluteLayoutFlags.PositionProportional);
+            AbsoluteLayout.SetLayoutBounds(element, new Rect(newX, newY, elementWidth, elementHeight));
         }
         else if (e.StatusType == GestureStatus.Completed)
         {
@@ -386,8 +394,12 @@ public partial class MainPage : ContentPage
         PreviewBody.TextColor = Color.FromArgb(slide.BodyTextColor);
         PreviewBody.HorizontalTextAlignment = GetTextAlignment(slide.BodyAlignment);
 
-        AbsoluteLayout.SetLayoutBounds(PreviewTitleBorder, new Rect(slide.TitleX, slide.TitleY, 0.45, 0.20));
-        AbsoluteLayout.SetLayoutBounds(PreviewBodyBorder, new Rect(slide.BodyX, slide.BodyY, 0.55, 0.28));
+        var canvasWidth = Math.Max(1, PreviewCanvas.Width);
+        var canvasHeight = Math.Max(1, PreviewCanvas.Height);
+        AbsoluteLayout.SetLayoutFlags(PreviewTitleBorder, Microsoft.Maui.Layouts.AbsoluteLayoutFlags.PositionProportional);
+        AbsoluteLayout.SetLayoutFlags(PreviewBodyBorder, Microsoft.Maui.Layouts.AbsoluteLayoutFlags.PositionProportional);
+        AbsoluteLayout.SetLayoutBounds(PreviewTitleBorder, new Rect(slide.TitleX, slide.TitleY, canvasWidth * 0.45, canvasHeight * 0.20));
+        AbsoluteLayout.SetLayoutBounds(PreviewBodyBorder, new Rect(slide.BodyX, slide.BodyY, canvasWidth * 0.55, canvasHeight * 0.28));
         PreviewTitleBorder.Stroke = _selectedTextElement == "Title" ? Color.FromArgb("#D8B46A") : Colors.Transparent;
         PreviewBodyBorder.Stroke = _selectedTextElement == "Body" ? Color.FromArgb("#D8B46A") : Colors.Transparent;
 
