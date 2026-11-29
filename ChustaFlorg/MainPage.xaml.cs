@@ -320,7 +320,6 @@ public partial class MainPage : ContentPage
         var elementHeight = isTitle ? 0.24 : 0.36;
         var maxX = 1.0 - elementWidth;
         var maxY = 1.0 - elementHeight;
-        var maxY = isTitle ? 0.76 : 0.62;
 
         if (e.StatusType == GestureStatus.Started)
         {
