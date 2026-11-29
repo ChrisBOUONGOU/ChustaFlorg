@@ -100,13 +100,26 @@
                                 AbsoluteLayout.LayoutBounds="0.04,0.16,0.92,0.25"
                                 AbsoluteLayout.LayoutFlags="All">
                             <Border.GestureRecognizers>
-                                <PanGestureRecognizer PanUpdated="OnTitlePanUpdated"/>
+                                
                                 <TapGestureRecognizer Tapped="OnTitleElementTapped"/>
                             </Border.GestureRecognizers>
                             <Grid>
-                                <Label x:Name="PreviewTitle" Text="Bienvenue" TextColor="#D8B46A"
+                                <Label x:Name="PreviewTitle" Text="Bienvenue" TextColor="#D8B46A" IsVisible="False"
                                        FontSize="23" FontAttributes="Bold" HorizontalTextAlignment="Center"
                                        VerticalTextAlignment="Center" LineBreakMode="WordWrap"/>
+                                <WebView x:Name="PreviewTitleEditor" Navigating="OnCanvasTextNavigating" BackgroundColor="Transparent"/>
+                                <Border HorizontalOptions="Start" VerticalOptions="Start" WidthRequest="24" HeightRequest="22"
+                                        BackgroundColor="#263246" Stroke="#D8B46A" StrokeThickness="1"
+                                        StrokeShape="RoundRectangle 4" ZIndex="6">
+                                    <Label Text="✥" TextColor="White" FontSize="13" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" InputTransparent="True"/>
+                                    <Border.GestureRecognizers><PanGestureRecognizer PanUpdated="OnTitlePanUpdated"/></Border.GestureRecognizers>
+                                </Border>
+                                <Border HorizontalOptions="Start" VerticalOptions="Start" WidthRequest="24" HeightRequest="22"
+                                        BackgroundColor="#263246" Stroke="#D8B46A" StrokeThickness="1"
+                                        StrokeShape="RoundRectangle 4" ZIndex="6">
+                                    <Label Text="✥" TextColor="White" FontSize="13" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" InputTransparent="True"/>
+                                    <Border.GestureRecognizers><PanGestureRecognizer PanUpdated="OnBodyPanUpdated"/></Border.GestureRecognizers>
+                                </Border>
                                 <Border HorizontalOptions="End" VerticalOptions="End" WidthRequest="22" HeightRequest="22"
                                         BackgroundColor="#D8B46A" Stroke="#111827" StrokeThickness="1"
                                         StrokeShape="RoundRectangle 4" ZIndex="5">
@@ -124,14 +137,15 @@
                                 AbsoluteLayout.LayoutBounds="0.04,0.49,0.92,0.38"
                                 AbsoluteLayout.LayoutFlags="All">
                             <Border.GestureRecognizers>
-                                <PanGestureRecognizer PanUpdated="OnBodyPanUpdated"/>
+                                
                                 <TapGestureRecognizer Tapped="OnBodyElementTapped"/>
                             </Border.GestureRecognizers>
                             <Grid>
-                                <Label x:Name="PreviewBody" Text="Votre présentation commence ici"
+                                <Label x:Name="PreviewBody" Text="Votre présentation commence ici" IsVisible="False"
                                        TextColor="White" FontSize="32" FontAttributes="Bold"
                                        HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
                                        LineBreakMode="WordWrap"/>
+                                <WebView x:Name="PreviewBodyEditor" Navigating="OnCanvasTextNavigating" BackgroundColor="Transparent"/>
                                 <Border HorizontalOptions="End" VerticalOptions="End" WidthRequest="22" HeightRequest="22"
                                         BackgroundColor="#D8B46A" Stroke="#111827" StrokeThickness="1"
                                         StrokeShape="RoundRectangle 4" ZIndex="5">
