@@ -8,6 +8,18 @@ public sealed class Slide
     public string? BackgroundPath { get; set; }
     public string BackgroundColor { get; set; } = "#111827";
     public string TextColor { get; set; } = "#FFFFFF";
+    public string TitleFontFamily { get; set; } = "Arial";
+    public double TitleFontSize { get; set; } = 23;
+    public string TitleTextColor { get; set; } = "#D8B46A";
+    public string TitleAlignment { get; set; } = "Centre";
+    public double TitleX { get; set; } = 0.04;
+    public double TitleY { get; set; } = 0.16;
+    public string BodyFontFamily { get; set; } = "Arial";
+    public double BodyFontSize { get; set; } = 32;
+    public string BodyTextColor { get; set; } = "#FFFFFF";
+    public string BodyAlignment { get; set; } = "Centre";
+    public double BodyX { get; set; } = 0.04;
+    public double BodyY { get; set; } = 0.49;
     public int DurationSeconds { get; set; }
     public string? BackgroundAudioPath { get; set; }
     public string Transition { get; set; } = "Fondu";
