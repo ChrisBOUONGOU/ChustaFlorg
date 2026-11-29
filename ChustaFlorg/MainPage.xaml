@@ -103,9 +103,21 @@
                                 <PanGestureRecognizer PanUpdated="OnTitlePanUpdated"/>
                                 <TapGestureRecognizer Tapped="OnTitleElementTapped"/>
                             </Border.GestureRecognizers>
-                            <Label x:Name="PreviewTitle" Text="Bienvenue" TextColor="#D8B46A"
-                                   FontSize="23" FontAttributes="Bold" HorizontalTextAlignment="Center"
-                                   VerticalTextAlignment="Center" LineBreakMode="WordWrap"/>
+                            <Grid>
+                                <Label x:Name="PreviewTitle" Text="Bienvenue" TextColor="#D8B46A"
+                                       FontSize="23" FontAttributes="Bold" HorizontalTextAlignment="Center"
+                                       VerticalTextAlignment="Center" LineBreakMode="WordWrap"/>
+                                <Border HorizontalOptions="End" VerticalOptions="End" WidthRequest="22" HeightRequest="22"
+                                        BackgroundColor="#D8B46A" Stroke="#111827" StrokeThickness="1"
+                                        StrokeShape="RoundRectangle 4" ZIndex="5">
+                                    <Label Text="↘" TextColor="#111827" FontSize="15" FontAttributes="Bold"
+                                           HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
+                                           InputTransparent="True"/>
+                                    <Border.GestureRecognizers>
+                                        <PanGestureRecognizer PanUpdated="OnTitleResizePanUpdated"/>
+                                    </Border.GestureRecognizers>
+                                </Border>
+                            </Grid>
                         </Border>
                         <Border x:Name="PreviewBodyBorder" BackgroundColor="Transparent"
                                 Stroke="Transparent" StrokeThickness="2" Padding="8"
@@ -115,10 +127,22 @@
                                 <PanGestureRecognizer PanUpdated="OnBodyPanUpdated"/>
                                 <TapGestureRecognizer Tapped="OnBodyElementTapped"/>
                             </Border.GestureRecognizers>
-                            <Label x:Name="PreviewBody" Text="Votre présentation commence ici"
-                                   TextColor="White" FontSize="32" FontAttributes="Bold"
-                                   HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
-                                   LineBreakMode="WordWrap"/>
+                            <Grid>
+                                <Label x:Name="PreviewBody" Text="Votre présentation commence ici"
+                                       TextColor="White" FontSize="32" FontAttributes="Bold"
+                                       HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
+                                       LineBreakMode="WordWrap"/>
+                                <Border HorizontalOptions="End" VerticalOptions="End" WidthRequest="22" HeightRequest="22"
+                                        BackgroundColor="#D8B46A" Stroke="#111827" StrokeThickness="1"
+                                        StrokeShape="RoundRectangle 4" ZIndex="5">
+                                    <Label Text="↘" TextColor="#111827" FontSize="15" FontAttributes="Bold"
+                                           HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
+                                           InputTransparent="True"/>
+                                    <Border.GestureRecognizers>
+                                        <PanGestureRecognizer PanUpdated="OnBodyResizePanUpdated"/>
+                                    </Border.GestureRecognizers>
+                                </Border>
+                            </Grid>
                         </Border>
                     </AbsoluteLayout>
                     <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="8">
