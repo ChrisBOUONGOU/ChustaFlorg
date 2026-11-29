@@ -105,20 +105,34 @@ public static class ApplicationThemeService
             case Label label:
                 label.TextColor = Map(label.TextColor) ?? label.TextColor;
                 break;
+            // Champs de formulaire : contraste garanti selon le thème actif.
             case Entry entry:
-                entry.BackgroundColor = Map(entry.BackgroundColor);
-                entry.TextColor = Map(entry.TextColor) ?? entry.TextColor;
-                entry.PlaceholderColor = Map(entry.PlaceholderColor) ?? entry.PlaceholderColor;
+                entry.BackgroundColor = Color.FromArgb(p.SurfaceAlt);
+                entry.TextColor = Color.FromArgb(p.Text);
+                entry.PlaceholderColor = Color.FromArgb(p.Muted);
                 break;
             case Editor editor:
-                editor.BackgroundColor = Map(editor.BackgroundColor);
-                editor.TextColor = Map(editor.TextColor) ?? editor.TextColor;
-                editor.PlaceholderColor = Map(editor.PlaceholderColor) ?? editor.PlaceholderColor;
+                editor.BackgroundColor = Color.FromArgb(p.SurfaceAlt);
+                editor.TextColor = Color.FromArgb(p.Text);
+                editor.PlaceholderColor = Color.FromArgb(p.Muted);
                 break;
             case Picker picker:
-                picker.BackgroundColor = Map(picker.BackgroundColor);
-                picker.TextColor = Map(picker.TextColor) ?? picker.TextColor;
-                picker.TitleColor = Map(picker.TextColor) ?? picker.TextColor;
+                picker.BackgroundColor = Color.FromArgb(p.SurfaceAlt);
+                picker.TextColor = Color.FromArgb(p.Text);
+                picker.TitleColor = Color.FromArgb(p.Text);
+                break;
+            case SearchBar searchBar:
+                searchBar.BackgroundColor = Color.FromArgb(p.SurfaceAlt);
+                searchBar.TextColor = Color.FromArgb(p.Text);
+                searchBar.PlaceholderColor = Color.FromArgb(p.Muted);
+                break;
+            case DatePicker datePicker:
+                datePicker.BackgroundColor = Color.FromArgb(p.SurfaceAlt);
+                datePicker.TextColor = Color.FromArgb(p.Text);
+                break;
+            case TimePicker timePicker:
+                timePicker.BackgroundColor = Color.FromArgb(p.SurfaceAlt);
+                timePicker.TextColor = Color.FromArgb(p.Text);
                 break;
             case BoxView box:
                 box.Color = Map(box.Color) ?? box.Color;
