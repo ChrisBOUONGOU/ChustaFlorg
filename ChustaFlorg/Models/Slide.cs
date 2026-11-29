@@ -24,7 +24,9 @@ public sealed class Slide
     public bool TitleVisible { get; set; } = true;
     public bool BodyVisible { get; set; } = true;
     public string Title { get; set; } = "Nouvelle diapositive";
+    public string? TitleHtmlContent { get; set; }
     public string Body { get; set; } = "Votre texte ici";
+    public string? BodyHtmlContent { get; set; }
     public string? BackgroundPath { get; set; }
     public string BackgroundColor { get; set; } = "#111827";
     public string TextColor { get; set; } = "#FFFFFF";
