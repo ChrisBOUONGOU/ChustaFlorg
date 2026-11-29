@@ -17,6 +17,7 @@ public sealed class LiveProductionSession
     public IReadOnlyList<Slide> Slides { get; }
     public int CurrentIndex { get; private set; }
     public event Action? Changed;
+    public void NotifyContentChanged() => Changed?.Invoke();
 
     public LiveProductionSession(IReadOnlyList<Slide> slides, int startIndex)
     {
@@ -130,6 +131,39 @@ public sealed class LivePage : ContentPage
         Content = _root;
     }
 
+    private static FormattedString CreateLiveFormattedText(string? html, string plainText, string defaultColor)
+    {
+        var formatted = new FormattedString();
+        if (string.IsNullOrWhiteSpace(html))
+        {
+            formatted.Spans.Add(new Span { Text = plainText, TextColor = Color.FromArgb(defaultColor) });
+            return formatted;
+        }
+        var bold = false; var italic = false; var color = defaultColor;
+        foreach (Match token in Regex.Matches(html, @"<[^>]+>|[^<]+"))
+        {
+            var value = token.Value;
+            if (value.StartsWith("<"))
+            {
+                var tag = value.ToLowerInvariant();
+                if (tag.StartsWith("<b") || tag.StartsWith("<strong")) bold = true;
+                if (tag.StartsWith("</b") || tag.StartsWith("</strong")) bold = false;
+                if (tag.StartsWith("<i") || tag.StartsWith("<em")) italic = true;
+                if (tag.StartsWith("</i") || tag.StartsWith("</em")) italic = false;
+                var match = Regex.Match(value, @"(?:color\s*[:=]\s*['""]?|#)(#[0-9a-fA-F]{6})");
+                if (match.Success) color = match.Groups[1].Value;
+                if (tag.StartsWith("</span") || tag.StartsWith("</font")) color = defaultColor;
+                if (tag.StartsWith("<br") || tag.StartsWith("</div") || tag.StartsWith("</p")) formatted.Spans.Add(new Span { Text = Environment.NewLine });
+            }
+            else
+            {
+                var decoded = WebUtility.HtmlDecode(value);
+                if (decoded.Length > 0) formatted.Spans.Add(new Span { Text = decoded, FontAttributes = (bold ? FontAttributes.Bold : FontAttributes.None) | (italic ? FontAttributes.Italic : FontAttributes.None), TextColor = Color.FromArgb(color) });
+            }
+        }
+        return formatted;
+    }
+
     private static FormattedString CreateLiveFormattedText(SlideTextElement item)
     {
         var result = new FormattedString();
@@ -177,7 +211,7 @@ public sealed class LivePage : ContentPage
 
         _title.IsVisible = slide.TitleVisible;
         _body.IsVisible = slide.BodyVisible;
-        _title.Text = slide.Title;
+        _title.FormattedText = CreateLiveFormattedText(slide.TitleHtmlContent, slide.Title, slide.TitleTextColor);
         _title.FontFamily = slide.TitleFontFamily;
         _title.FontSize = slide.TitleFontSize;
         _title.TextColor = Color.FromArgb(slide.TitleTextColor);
@@ -187,7 +221,7 @@ public sealed class LivePage : ContentPage
             "Droite" => TextAlignment.End,
             _ => TextAlignment.Center
         };
-        _body.Text = slide.Body;
+        _body.FormattedText = CreateLiveFormattedText(slide.BodyHtmlContent, slide.Body, slide.BodyTextColor);
         _body.FontFamily = slide.BodyFontFamily;
         _body.FontSize = slide.BodyFontSize;
         _body.TextColor = Color.FromArgb(slide.BodyTextColor);
