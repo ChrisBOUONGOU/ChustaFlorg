@@ -1,5 +1,7 @@
 using ChustaFlorg.Models;
 using Microsoft.Maui.Controls;
+using System.Net;
+using System.Text.RegularExpressions;
 
 namespace ChustaFlorg;
 
@@ -128,6 +130,39 @@ public sealed class LivePage : ContentPage
         Content = _root;
     }
 
+    private static FormattedString CreateLiveFormattedText(SlideTextElement item)
+    {
+        var result = new FormattedString();
+        if (string.IsNullOrWhiteSpace(item.HtmlContent))
+        {
+            result.Spans.Add(new Span { Text = item.Text, FontAttributes = (item.IsBold ? FontAttributes.Bold : FontAttributes.None) | (item.IsItalic ? FontAttributes.Italic : FontAttributes.None), TextColor = Color.FromArgb(item.TextColor) });
+            return result;
+        }
+        var bold = false; var italic = false; var color = item.TextColor;
+        foreach (Match token in Regex.Matches(item.HtmlContent, @"<[^>]+>|[^<]+"))
+        {
+            var value = token.Value;
+            if (value.StartsWith("<"))
+            {
+                var tag = value.ToLowerInvariant();
+                if (tag.StartsWith("<b") || tag.StartsWith("<strong")) bold = true;
+                if (tag.StartsWith("</b") || tag.StartsWith("</strong")) bold = false;
+                if (tag.StartsWith("<i") || tag.StartsWith("<em")) italic = true;
+                if (tag.StartsWith("</i") || tag.StartsWith("</em")) italic = false;
+                var match = Regex.Match(value, @"(?:color\s*[:=]\s*['""]?|#)(#[0-9a-fA-F]{6})");
+                if (match.Success) color = match.Groups[1].Value;
+                if (tag.StartsWith("</span") || tag.StartsWith("</font")) color = item.TextColor;
+                if (tag.StartsWith("<br") || tag.StartsWith("</div") || tag.StartsWith("</p")) result.Spans.Add(new Span { Text = Environment.NewLine });
+            }
+            else
+            {
+                var text = WebUtility.HtmlDecode(value);
+                if (text.Length > 0) result.Spans.Add(new Span { Text = text, FontAttributes = (bold ? FontAttributes.Bold : FontAttributes.None) | (italic ? FontAttributes.Italic : FontAttributes.None), TextColor = Color.FromArgb(color) });
+            }
+        }
+        return result;
+    }
+
     private void OnSessionChanged() => MainThread.BeginInvokeOnMainThread(UpdateScreen);
 
     private void UpdateScreen()
@@ -180,8 +215,7 @@ public sealed class LivePage : ContentPage
                     label = new Label { LineBreakMode = LineBreakMode.WordWrap, VerticalTextAlignment = TextAlignment.Center };
                     _customLabels[item.Id] = label; _publicCanvas.Children.Add(label);
                 }
-                label.Text = item.Text; label.FontFamily = item.FontFamily; label.FontSize = item.FontSize; label.TextColor = Color.FromArgb(item.TextColor);
-                label.FontAttributes = (item.IsBold ? FontAttributes.Bold : FontAttributes.None) | (item.IsItalic ? FontAttributes.Italic : FontAttributes.None);
+                label.FormattedText = CreateLiveFormattedText(item); label.FontFamily = item.FontFamily; label.FontSize = item.FontSize; label.TextColor = Color.FromArgb(item.TextColor);
                 label.HorizontalTextAlignment = item.Alignment switch { "Gauche" => TextAlignment.Start, "Droite" => TextAlignment.End, _ => TextAlignment.Center };
                 AbsoluteLayout.SetLayoutFlags(label, Microsoft.Maui.Layouts.AbsoluteLayoutFlags.All);
                 AbsoluteLayout.SetLayoutBounds(label, new Rect(item.X, item.Y, item.Width, item.Height));
