@@ -95,7 +95,7 @@
                                InputTransparent="True"
                                AbsoluteLayout.LayoutBounds="0,0,1,1"
                                AbsoluteLayout.LayoutFlags="All"/>
-                        <Border x:Name="PreviewTitleBorder" BackgroundColor="#202C40" Opacity="0.96"
+                        <Border x:Name="PreviewTitleBorder" BackgroundColor="Transparent"
                                 Stroke="#D8B46A" StrokeThickness="2" Padding="8"
                                 AbsoluteLayout.LayoutBounds="0.04,0.16,0.92,0.25"
                                 AbsoluteLayout.LayoutFlags="All">
@@ -107,7 +107,7 @@
                                    FontSize="23" FontAttributes="Bold" HorizontalTextAlignment="Center"
                                    VerticalTextAlignment="Center" LineBreakMode="WordWrap"/>
                         </Border>
-                        <Border x:Name="PreviewBodyBorder" BackgroundColor="#202C40" Opacity="0.96"
+                        <Border x:Name="PreviewBodyBorder" BackgroundColor="Transparent"
                                 Stroke="Transparent" StrokeThickness="2" Padding="8"
                                 AbsoluteLayout.LayoutBounds="0.04,0.49,0.92,0.38"
                                 AbsoluteLayout.LayoutFlags="All">
