@@ -317,7 +317,7 @@ public partial class MainPage : ContentPage
         // Les positions peuvent aller jusqu'à 100 % de la largeur/hauteur :
         // l'élément peut donc dépasser partiellement le bord droit ou inférieur.
         // Les mêmes proportions sont utilisées dans l'écran Multi-Écran.
-        const double maxPosition = 1.0;
+        const double maxPosition = 0.90;
         var elementWidth = isTitle ? 0.45 : 0.55;
         var elementHeight = isTitle ? 0.20 : 0.28;
         var startX = isTitle ? slide.TitleX : slide.BodyX;
