@@ -316,7 +316,10 @@ public partial class MainPage : ContentPage
 
         var startX = isTitle ? slide.TitleX : slide.BodyX;
         var startY = isTitle ? slide.TitleY : slide.BodyY;
-        var maxX = isTitle ? 0.28 : 0.12;
+        var elementWidth = isTitle ? 0.60 : 0.70;
+        var elementHeight = isTitle ? 0.24 : 0.36;
+        var maxX = 1.0 - elementWidth;
+        var maxY = 1.0 - elementHeight;
         var maxY = isTitle ? 0.76 : 0.62;
 
         if (e.StatusType == GestureStatus.Started)
@@ -384,8 +387,8 @@ public partial class MainPage : ContentPage
         PreviewBody.TextColor = Color.FromArgb(slide.BodyTextColor);
         PreviewBody.HorizontalTextAlignment = GetTextAlignment(slide.BodyAlignment);
 
-        AbsoluteLayout.SetLayoutBounds(PreviewTitleBorder, new Rect(slide.TitleX, slide.TitleY, 0.72, 0.24));
-        AbsoluteLayout.SetLayoutBounds(PreviewBodyBorder, new Rect(slide.BodyX, slide.BodyY, 0.88, 0.36));
+        AbsoluteLayout.SetLayoutBounds(PreviewTitleBorder, new Rect(slide.TitleX, slide.TitleY, 0.60, 0.24));
+        AbsoluteLayout.SetLayoutBounds(PreviewBodyBorder, new Rect(slide.BodyX, slide.BodyY, 0.70, 0.36));
         PreviewTitleBorder.Stroke = _selectedTextElement == "Title" ? Color.FromArgb("#D8B46A") : Colors.Transparent;
         PreviewBodyBorder.Stroke = _selectedTextElement == "Body" ? Color.FromArgb("#D8B46A") : Colors.Transparent;
 
