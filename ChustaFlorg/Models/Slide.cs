@@ -3,9 +3,6 @@ namespace ChustaFlorg.Models;
 public sealed class SlideTextElement
 {
     public Guid Id { get; set; } = Guid.NewGuid();
-    public List<SlideTextElement> TextElements { get; set; } = new();
-    public bool TitleVisible { get; set; } = true;
-    public bool BodyVisible { get; set; } = true;
     public string Text { get; set; } = "Nouveau texte";
     public string FontFamily { get; set; } = "Arial";
     public double FontSize { get; set; } = 28;
@@ -20,6 +17,9 @@ public sealed class SlideTextElement
 public sealed class Slide
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+    public List<SlideTextElement> TextElements { get; set; } = new();
+    public bool TitleVisible { get; set; } = true;
+    public bool BodyVisible { get; set; } = true;
     public string Title { get; set; } = "Nouvelle diapositive";
     public string Body { get; set; } = "Votre texte ici";
     public string? BackgroundPath { get; set; }
