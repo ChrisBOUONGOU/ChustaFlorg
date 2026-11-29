@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using Microsoft.Maui.ApplicationModel.DataTransfer;
 using System.IO;
+using System.Net;
+using System.Text.RegularExpressions;
 using ChustaFlorg.Models;
 using ChustaFlorg.Services;
 
@@ -203,7 +205,7 @@ public partial class MainPage : ContentPage
         BodyEditor.Text = slide.Body;
         TransitionPicker.SelectedItem = slide.Transition;
         TextElementPicker.SelectedItem = "Titre";
-        SelectedElementTextEditor.Text = string.Empty;
+        RichTextEditorWebView.Source = new HtmlWebViewSource { Html = BuildRichTextEditorHtml(string.Empty) };
         LoadSelectedTextStyle(slide);
         _loadingEditor = false;
         UpdatePreview();
@@ -233,9 +235,7 @@ public partial class MainPage : ContentPage
             FontSizeSlider.Value = Math.Clamp(_selectedCustomText.FontSize, 12, 96);
             FontSizeValueLabel.Text = $"{FontSizeSlider.Value:0} pt";
             TextAlignmentPicker.SelectedItem = _selectedCustomText.Alignment;
-            SelectedElementTextEditor.Text = _selectedCustomText.Text;
-            BoldTextButton.BackgroundColor = _selectedCustomText.IsBold ? Color.FromArgb("#7A1F3D") : Color.FromArgb("#263246");
-            ItalicTextButton.BackgroundColor = _selectedCustomText.IsItalic ? Color.FromArgb("#7A1F3D") : Color.FromArgb("#263246");
+            RichTextEditorWebView.Source = new HtmlWebViewSource { Html = BuildRichTextEditorHtml(_selectedCustomText.HtmlContent ?? WebUtility.HtmlEncode(_selectedCustomText.Text)) };
             return;
         }
         FontFamilyPicker.SelectedItem = isTitle ? slide.TitleFontFamily : slide.BodyFontFamily;
@@ -243,34 +243,62 @@ public partial class MainPage : ContentPage
         FontSizeSlider.Value = Math.Clamp(isTitle ? slide.TitleFontSize : slide.BodyFontSize, 12, 96);
         FontSizeValueLabel.Text = $"{FontSizeSlider.Value:0} pt";
         TextAlignmentPicker.SelectedItem = isTitle ? slide.TitleAlignment : slide.BodyAlignment;
-        BoldTextButton.BackgroundColor = Color.FromArgb("#263246");
-        ItalicTextButton.BackgroundColor = Color.FromArgb("#263246");
     }
 
-    private void OnBoldTextClicked(object? sender, EventArgs e)
+    private string BuildRichTextEditorHtml(string initialHtml)
     {
+        return $@"<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width, initial-scale=1'>
+<style>body{{margin:0;padding:8px;background:#1A2435;color:#fff;font-family:Arial}}.toolbar{{display:flex;gap:7px;margin-bottom:8px;align-items:center}}button{{background:#263246;color:white;border:1px solid #475569;border-radius:5px;padding:7px 12px}}#editor{{min-height:95px;padding:9px;border:1px solid #475569;border-radius:5px;outline:none;white-space:pre-wrap;overflow-wrap:anywhere}}input{{width:30px;height:30px}}</style></head><body>
+<div class='toolbar'><button onmousedown=""event.preventDefault();document.execCommand('bold')"">G · Gras</button><button onmousedown=""event.preventDefault();document.execCommand('italic')""><i>I · Italique</i></button><label>🎨 <input type='color' value='#ffffff' oninput=""document.execCommand('foreColor',false,this.value)""></label></div>
+<div id='editor' contenteditable='true' spellcheck='true'>{initialHtml}</div>
+<script>const editor=document.getElementById('editor');editor.addEventListener('input',()=>{{window.location.href='chustaflorg://update?html='+encodeURIComponent(editor.innerHTML);}});</script>
+</body></html>";
+    }
+
+    private void OnRichTextEditorNavigating(object? sender, WebNavigatingEventArgs e)
+    {
+        const string prefix = "chustaflorg://update?html=";
+        if (!e.Url.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return;
+        e.Cancel = true;
         if (_selectedCustomText is null) return;
-        _selectedCustomText.IsBold = !_selectedCustomText.IsBold;
-        BoldTextButton.BackgroundColor = _selectedCustomText.IsBold ? Color.FromArgb("#7A1F3D") : Color.FromArgb("#263246");
+        var html = Uri.UnescapeDataString(e.Url.Substring(prefix.Length));
+        _selectedCustomText.HtmlContent = html;
+        _selectedCustomText.Text = Regex.Replace(WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]+>", " ")), @"\s+", " ").Trim();
         UpdatePreview();
         ScheduleAutosave();
     }
 
-    private void OnItalicTextClicked(object? sender, EventArgs e)
+    private static FormattedString CreateFormattedText(SlideTextElement item)
     {
-        if (_selectedCustomText is null) return;
-        _selectedCustomText.IsItalic = !_selectedCustomText.IsItalic;
-        ItalicTextButton.BackgroundColor = _selectedCustomText.IsItalic ? Color.FromArgb("#7A1F3D") : Color.FromArgb("#263246");
-        UpdatePreview();
-        ScheduleAutosave();
-    }
-
-    private void OnSelectedElementTextChanged(object? sender, TextChangedEventArgs e)
-    {
-        if (_loadingEditor || _selectedCustomText is null || SelectedSlide is not Slide slide) return;
-        _selectedCustomText.Text = e.NewTextValue ?? string.Empty;
-        UpdatePreview();
-        ScheduleAutosave();
+        var result = new FormattedString();
+        if (string.IsNullOrWhiteSpace(item.HtmlContent))
+        {
+            result.Spans.Add(new Span { Text = item.Text, FontAttributes = (item.IsBold ? FontAttributes.Bold : FontAttributes.None) | (item.IsItalic ? FontAttributes.Italic : FontAttributes.None), TextColor = Color.FromArgb(item.TextColor) });
+            return result;
+        }
+        var bold = false; var italic = false; var color = item.TextColor;
+        foreach (Match token in Regex.Matches(item.HtmlContent, @"<[^>]+>|[^<]+"))
+        {
+            var value = token.Value;
+            if (value.StartsWith("<"))
+            {
+                var tag = value.ToLowerInvariant();
+                if (tag.StartsWith("<b") || tag.StartsWith("<strong")) bold = true;
+                if (tag.StartsWith("</b") || tag.StartsWith("</strong")) bold = false;
+                if (tag.StartsWith("<i") || tag.StartsWith("<em")) italic = true;
+                if (tag.StartsWith("</i") || tag.StartsWith("</em")) italic = false;
+                var match = Regex.Match(value, @"(?:color\s*[:=]\s*['""]?|#)(#[0-9a-fA-F]{6})");
+                if (match.Success) color = match.Groups[1].Value;
+                if (tag.StartsWith("</span") || tag.StartsWith("</font")) color = item.TextColor;
+                if (tag.StartsWith("<br") || tag.StartsWith("</div") || tag.StartsWith("</p")) result.Spans.Add(new Span { Text = Environment.NewLine });
+            }
+            else
+            {
+                var text = WebUtility.HtmlDecode(value);
+                if (text.Length > 0) result.Spans.Add(new Span { Text = text, FontAttributes = (bold ? FontAttributes.Bold : FontAttributes.None) | (italic ? FontAttributes.Italic : FontAttributes.None), TextColor = Color.FromArgb(color) });
+            }
+        }
+        return result;
     }
 
     private void OnAddTextElementClicked(object? sender, EventArgs e)
@@ -282,7 +310,7 @@ public partial class MainPage : ContentPage
         _selectedCustomText = element;
         _selectedTextElement = "Custom";
         _loadingEditor = true;
-        SelectedElementTextEditor.Text = element.Text;
+        RichTextEditorWebView.Source = new HtmlWebViewSource { Html = BuildRichTextEditorHtml(WebUtility.HtmlEncode(element.Text)) };
         TextElementPicker.SelectedItem = "Texte ajouté";
         FontFamilyPicker.SelectedItem = element.FontFamily;
         TextColorEditor.Text = element.TextColor;
@@ -304,7 +332,7 @@ public partial class MainPage : ContentPage
             _selectedCustomText = null;
             _selectedTextElement = "Body";
             _loadingEditor = true;
-            SelectedElementTextEditor.Text = string.Empty;
+            RichTextEditorWebView.Source = new HtmlWebViewSource { Html = BuildRichTextEditorHtml(string.Empty) };
             TextElementPicker.SelectedItem = "Contenu";
             LoadSelectedTextStyle(slide);
             _loadingEditor = false;
@@ -600,8 +628,7 @@ public partial class MainPage : ContentPage
             }
             if (border.Content is Grid grid && grid.Children.FirstOrDefault() is Label textLabel)
             {
-                textLabel.Text = item.Text; textLabel.FontFamily = item.FontFamily; textLabel.FontSize = item.FontSize; textLabel.TextColor = Color.FromArgb(item.TextColor);
-                textLabel.FontAttributes = (item.IsBold ? FontAttributes.Bold : FontAttributes.None) | (item.IsItalic ? FontAttributes.Italic : FontAttributes.None);
+                textLabel.FormattedText = CreateFormattedText(item); textLabel.FontFamily = item.FontFamily; textLabel.FontSize = item.FontSize; textLabel.TextColor = Color.FromArgb(item.TextColor);
                 textLabel.HorizontalTextAlignment = item.Alignment switch { "Gauche" => TextAlignment.Start, "Droite" => TextAlignment.End, _ => TextAlignment.Center };
             }
             border.Stroke = _selectedCustomText?.Id == item.Id ? Color.FromArgb("#FBBF24") : Color.FromArgb("#D8B46A");
@@ -614,7 +641,7 @@ public partial class MainPage : ContentPage
     {
         _selectedCustomText = item; _selectedTextElement = "Custom";
         _loadingEditor = true;
-        TextElementPicker.SelectedItem = "Texte ajouté"; SelectedElementTextEditor.Text = item.Text;
+        TextElementPicker.SelectedItem = "Texte ajouté"; RichTextEditorWebView.Source = new HtmlWebViewSource { Html = BuildRichTextEditorHtml(item.HtmlContent ?? WebUtility.HtmlEncode(item.Text)) };
         LoadSelectedTextStyle(slide); _loadingEditor = false; UpdatePreview();
     }
 
