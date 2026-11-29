@@ -36,9 +36,11 @@ public sealed class WorshipPage : ContentView
     private SongArrangement? _selectedArrangement;
     private bool _loading;
     private CancellationTokenSource? _saveCts;
-    private readonly Color _panel = Color.FromArgb("#121A28");
-    private readonly Color _field = Color.FromArgb("#1A2435");
-    private readonly Color _gold = Color.FromArgb("#D8B46A");
+    private Color _panel = Color.FromArgb("#121A28");
+    private Color _field = Color.FromArgb("#1A2435");
+    private Color _gold = Color.FromArgb("#D8B46A");
+    private Color _libraryTextColor = Colors.White;
+    private Color _libraryMutedColor = Color.FromArgb("#94A3B8");
 
     // ContentView n’hérite pas de Page : les boîtes de dialogue sont affichées par la page hôte.
     private Page? HostPage => Application.Current?.Windows.FirstOrDefault()?.Page;
@@ -60,28 +62,47 @@ public sealed class WorshipPage : ContentView
         _ = LoadLibraryAsync();
     }
 
+    public void ApplyApplicationTheme(string themeName)
+    {
+        var isLight = string.Equals(themeName, "Pure White", StringComparison.OrdinalIgnoreCase);
+        _libraryTextColor = isLight ? Color.FromArgb("#17212B") : Colors.White;
+        _libraryMutedColor = isLight ? Color.FromArgb("#475569") : Color.FromArgb("#94A3B8");
+        _panel = isLight ? Color.FromArgb("#FFFFFF") : Color.FromArgb("#121A28");
+        _field = isLight ? Color.FromArgb("#E8EDF2") : Color.FromArgb("#1A2435");
+        _gold = isLight ? Color.FromArgb("#245B91") : Color.FromArgb("#D8B46A");
+
+        if (_songList is not null)
+            _songList.ItemTemplate = CreateSongItemTemplate();
+        _search.TextColor = _libraryTextColor;
+        _search.PlaceholderColor = _libraryMutedColor;
+        _search.BackgroundColor = _field;
+        _songList.BackgroundColor = _panel;
+    }
+
+    private DataTemplate CreateSongItemTemplate() => new(() =>
+    {
+        var title = new Label { TextColor = _libraryTextColor, FontAttributes = FontAttributes.Bold, FontSize = 14 };
+        title.SetBinding(Label.TextProperty, nameof(WorshipSong.Title));
+        var details = new Label { TextColor = _libraryMutedColor, FontSize = 11 };
+        details.SetBinding(Label.TextProperty, new Binding(nameof(WorshipSong.Author), stringFormat: "Auteur : {0}"));
+        var count = new Label { TextColor = _gold, FontSize = 10 };
+        count.SetBinding(Label.TextProperty, new Binding(nameof(WorshipSong.Sections), converter: new SectionCountConverter()));
+        return new Border
+        {
+            BackgroundColor = _field, Stroke = Color.FromArgb("#334155"), StrokeThickness = 1,
+            Padding = 11, Margin = new Thickness(0, 3),
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 8 },
+            Content = new VerticalStackLayout { Spacing = 4, Children = { title, details, count } }
+        };
+    });
+
     private void BuildInterface()
     {
         _sectionType.ItemsSource = Enum.GetValues<SongSectionType>()
             .Select(SectionTypeLabel).ToList();
         _sectionType.SelectedIndex = 1;
 
-        _songList.ItemTemplate = new DataTemplate(() =>
-        {
-            var title = new Label { TextColor = Colors.White, FontAttributes = FontAttributes.Bold, FontSize = 14 };
-            title.SetBinding(Label.TextProperty, nameof(WorshipSong.Title));
-            var details = new Label { TextColor = Color.FromArgb("#94A3B8"), FontSize = 11 };
-            details.SetBinding(Label.TextProperty, new Binding(nameof(WorshipSong.Author), stringFormat: "Auteur : {0}"));
-            var count = new Label { TextColor = _gold, FontSize = 10 };
-            count.SetBinding(Label.TextProperty, new Binding(nameof(WorshipSong.Sections), converter: new SectionCountConverter()));
-            return new Border
-            {
-                BackgroundColor = _field, Stroke = Color.FromArgb("#334155"), StrokeThickness = 1,
-                Padding = 11, Margin = new Thickness(0, 3),
-                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 8 },
-                Content = new VerticalStackLayout { Spacing = 4, Children = { title, details, count } }
-            };
-        });
+        _songList.ItemTemplate = CreateSongItemTemplate();
         _songList.ItemsSource = _songs;
         _songList.SelectionChanged += OnSongSelected;
 
