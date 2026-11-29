@@ -28,6 +28,12 @@ public partial class MainPage : ContentPage
     private readonly ProjectTransferService _transferService = new();
     private PresentationProject _project = new();
     private bool _loadingEditor;
+    private SlideTextElement? _selectedCustomText;
+    private readonly Dictionary<Guid, Border> _customTextViews = new();
+    private readonly Dictionary<Guid, double> _customResizeStartWidth = new();
+    private readonly Dictionary<Guid, double> _customResizeStartHeight = new();
+    private readonly Dictionary<Guid, double> _customDragStartX = new();
+    private readonly Dictionary<Guid, double> _customDragStartY = new();
     private string _selectedTextElement = "Title";
     private double _dragStartX;
     private double _dragStartY;
@@ -54,7 +60,7 @@ public partial class MainPage : ContentPage
         BibleContentHost.Content = new BiblePage(AddSlidesToPlaylist);
         WorshipContentHost.Content = new WorshipPage(AddSlidesToPlaylist);
         ApplicationThemePicker.ItemsSource = ApplicationThemeService.ThemeNames.ToList();
-        TextElementPicker.ItemsSource = new[] { "Titre", "Contenu" };
+        TextElementPicker.ItemsSource = new[] { "Titre", "Contenu", "Texte ajouté" };
         FontFamilyPicker.ItemsSource = new[] { "Arial", "Verdana", "Georgia", "Times New Roman", "Courier New" };
         ApplicationThemePicker.SelectedItem = ApplicationThemeService.GetSavedThemeName();
         ApplyApplicationTheme(ApplicationThemePicker.SelectedItem as string ?? "Default");
@@ -217,6 +223,16 @@ public partial class MainPage : ContentPage
     private void LoadSelectedTextStyle(Slide slide)
     {
         var isTitle = _selectedTextElement == "Title";
+        if (_selectedTextElement == "Custom" && _selectedCustomText is not null)
+        {
+            FontFamilyPicker.SelectedItem = _selectedCustomText.FontFamily;
+            TextColorEditor.Text = _selectedCustomText.TextColor;
+            FontSizeSlider.Value = Math.Clamp(_selectedCustomText.FontSize, 12, 96);
+            FontSizeValueLabel.Text = $"{FontSizeSlider.Value:0} pt";
+            TextAlignmentPicker.SelectedItem = _selectedCustomText.Alignment;
+            SelectedElementTextEditor.Text = _selectedCustomText.Text;
+            return;
+        }
         FontFamilyPicker.SelectedItem = isTitle ? slide.TitleFontFamily : slide.BodyFontFamily;
         TextColorEditor.Text = isTitle ? slide.TitleTextColor : slide.BodyTextColor;
         FontSizeSlider.Value = Math.Clamp(isTitle ? slide.TitleFontSize : slide.BodyFontSize, 12, 96);
@@ -224,11 +240,71 @@ public partial class MainPage : ContentPage
         TextAlignmentPicker.SelectedItem = isTitle ? slide.TitleAlignment : slide.BodyAlignment;
     }
 
+    private void OnSelectedElementTextChanged(object? sender, TextChangedEventArgs e)
+    {
+        if (_loadingEditor || _selectedCustomText is null || SelectedSlide is not Slide slide) return;
+        _selectedCustomText.Text = e.NewTextValue ?? string.Empty;
+        UpdatePreview();
+        ScheduleAutosave();
+    }
+
+    private void OnAddTextElementClicked(object? sender, EventArgs e)
+    {
+        if (SelectedSlide is not Slide slide) return;
+        var element = new SlideTextElement { Text = "Nouveau texte", X = 0.25, Y = 0.40 };
+        slide.TextElements ??= new List<SlideTextElement>();
+        slide.TextElements.Add(element);
+        _selectedCustomText = element;
+        _selectedTextElement = "Custom";
+        _loadingEditor = true;
+        SelectedElementTextEditor.Text = element.Text;
+        TextElementPicker.SelectedItem = "Texte ajouté";
+        FontFamilyPicker.SelectedItem = element.FontFamily;
+        TextColorEditor.Text = element.TextColor;
+        FontSizeSlider.Value = element.FontSize;
+        FontSizeValueLabel.Text = $"{element.FontSize:0} pt";
+        TextAlignmentPicker.SelectedItem = element.Alignment;
+        _loadingEditor = false;
+        UpdatePreview();
+        SetStatus("Zone de texte ajoutée. Faites-la glisser pour la déplacer.");
+        ScheduleAutosave();
+    }
+
+    private async void OnDeleteTextElementClicked(object? sender, EventArgs e)
+    {
+        if (SelectedSlide is not Slide slide) return;
+        if (_selectedCustomText is not null)
+        {
+            slide.TextElements.Remove(_selectedCustomText);
+            _selectedCustomText = null;
+            _selectedTextElement = "Body";
+            _loadingEditor = true;
+            SelectedElementTextEditor.Text = string.Empty;
+            TextElementPicker.SelectedItem = "Contenu";
+            LoadSelectedTextStyle(slide);
+            _loadingEditor = false;
+            UpdatePreview();
+            ScheduleAutosave();
+            SetStatus("Zone de texte supprimée.");
+            return;
+        }
+        if (_selectedTextElement == "Title" || _selectedTextElement == "Body")
+        {
+            var title = _selectedTextElement == "Title";
+            if (!await DisplayAlert("Supprimer l'élément", title ? "Supprimer le titre de cette diapositive ?" : "Supprimer le contenu de cette diapositive ?", "Supprimer", "Annuler")) return;
+            if (title) slide.TitleVisible = false; else slide.BodyVisible = false;
+            UpdatePreview();
+            ScheduleAutosave();
+            SetStatus("Élément supprimé de la diapositive.");
+        }
+    }
+
     private void OnTextElementChanged(object? sender, EventArgs e)
     {
         if (SlidesList.SelectedItem is not Slide slide || TextElementPicker.SelectedItem is not string selected)
             return;
-        _selectedTextElement = selected == "Titre" ? "Title" : "Body";
+        if (selected == "Texte ajouté" && _selectedCustomText is not null) _selectedTextElement = "Custom";
+        else { _selectedTextElement = selected == "Titre" ? "Title" : "Body"; _selectedCustomText = null; }
         _loadingEditor = true;
         LoadSelectedTextStyle(slide);
         _loadingEditor = false;
@@ -247,7 +323,13 @@ public partial class MainPage : ContentPage
         try { parsedColor = Color.FromArgb(colorText); }
         catch { return; }
 
-        if (_selectedTextElement == "Title")
+        if (_selectedTextElement == "Custom" && _selectedCustomText is not null)
+        {
+            _selectedCustomText.FontFamily = font;
+            _selectedCustomText.TextColor = colorText;
+            _selectedCustomText.Alignment = alignment;
+        }
+        else if (_selectedTextElement == "Title")
         {
             slide.TitleFontFamily = font;
             slide.TitleTextColor = colorText;
@@ -270,7 +352,9 @@ public partial class MainPage : ContentPage
             return;
 
         FontSizeValueLabel.Text = $"{e.NewValue:0} pt";
-        if (_selectedTextElement == "Title")
+        if (_selectedTextElement == "Custom" && _selectedCustomText is not null)
+            _selectedCustomText.FontSize = e.NewValue;
+        else if (_selectedTextElement == "Title")
             slide.TitleFontSize = e.NewValue;
         else
             slide.BodyFontSize = e.NewValue;
@@ -435,6 +519,8 @@ public partial class MainPage : ContentPage
         }
 
         var slide = SlidesList.SelectedItem as Slide ?? _slides[Math.Clamp(_selectedIndex, 0, _slides.Count - 1)];
+        PreviewTitleBorder.IsVisible = slide.TitleVisible;
+        PreviewBodyBorder.IsVisible = slide.BodyVisible;
         PreviewTitle.Text = slide.Title;
         PreviewTitle.FontFamily = slide.TitleFontFamily;
         PreviewTitle.FontSize = slide.TitleFontSize;
@@ -452,12 +538,79 @@ public partial class MainPage : ContentPage
         AbsoluteLayout.SetLayoutFlags(PreviewBodyBorder, Microsoft.Maui.Layouts.AbsoluteLayoutFlags.All);
         AbsoluteLayout.SetLayoutBounds(PreviewTitleBorder, new Rect(slide.TitleX, slide.TitleY, slide.TitleWidth, slide.TitleHeight));
         AbsoluteLayout.SetLayoutBounds(PreviewBodyBorder, new Rect(slide.BodyX, slide.BodyY, slide.BodyWidth, slide.BodyHeight));
+        RenderCustomTextElements(slide);
         PreviewTitleBorder.Stroke = _selectedTextElement == "Title" ? Color.FromArgb("#D8B46A") : Colors.Transparent;
         PreviewBodyBorder.Stroke = _selectedTextElement == "Body" ? Color.FromArgb("#D8B46A") : Colors.Transparent;
 
         PreviewBackground.Source = !string.IsNullOrWhiteSpace(slide.BackgroundPath) && File.Exists(slide.BackgroundPath) ? ImageSource.FromFile(slide.BackgroundPath) : null;
         PreviewBackground.IsVisible = PreviewBackground.Source is not null;
         PreviewPanel.BackgroundColor = Color.FromArgb(slide.BackgroundColor);
+    }
+
+    private void RenderCustomTextElements(Slide slide)
+    {
+        foreach (var stale in _customTextViews.Keys.Where(id => slide.TextElements.All(item => item.Id != id)).ToList())
+        {
+            PreviewCanvas.Children.Remove(_customTextViews[stale]);
+            _customTextViews.Remove(stale);
+        }
+        slide.TextElements ??= new List<SlideTextElement>();
+        foreach (var item in slide.TextElements)
+        {
+            if (!_customTextViews.TryGetValue(item.Id, out var border))
+            {
+                var label = new Label { LineBreakMode = LineBreakMode.WordWrap, VerticalTextAlignment = TextAlignment.Center };
+                var resize = new Border { WidthRequest = 22, HeightRequest = 22, BackgroundColor = Color.FromArgb("#D8B46A"), Stroke = Color.FromArgb("#111827"), StrokeThickness = 1, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 4 }, HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.End, ZIndex = 5, Content = new Label { Text = "↘", TextColor = Color.FromArgb("#111827"), FontSize = 15, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center, InputTransparent = true } };
+                var inner = new Grid(); inner.Children.Add(label); inner.Children.Add(resize);
+                border = new Border { BackgroundColor = Colors.Transparent, Stroke = Color.FromArgb("#D8B46A"), StrokeThickness = 2, Padding = 8, Content = inner };
+                var pan = new PanGestureRecognizer(); pan.PanUpdated += (_, e) => UpdateCustomElementPosition(item, border, e); border.GestureRecognizers.Add(pan);
+                var tap = new TapGestureRecognizer(); tap.Tapped += (_, _) => SelectCustomTextElement(slide, item); border.GestureRecognizers.Add(tap);
+                var resizePan = new PanGestureRecognizer(); resizePan.PanUpdated += (_, e) => UpdateCustomElementSize(item, border, e); resize.GestureRecognizers.Add(resizePan);
+                PreviewCanvas.Children.Add(border); _customTextViews[item.Id] = border;
+            }
+            if (border.Content is Grid grid && grid.Children.FirstOrDefault() is Label textLabel)
+            {
+                textLabel.Text = item.Text; textLabel.FontFamily = item.FontFamily; textLabel.FontSize = item.FontSize; textLabel.TextColor = Color.FromArgb(item.TextColor);
+                textLabel.HorizontalTextAlignment = item.Alignment switch { "Gauche" => TextAlignment.Start, "Droite" => TextAlignment.End, _ => TextAlignment.Center };
+            }
+            border.Stroke = _selectedCustomText?.Id == item.Id ? Color.FromArgb("#FBBF24") : Color.FromArgb("#D8B46A");
+            AbsoluteLayout.SetLayoutFlags(border, Microsoft.Maui.Layouts.AbsoluteLayoutFlags.All);
+            AbsoluteLayout.SetLayoutBounds(border, new Rect(item.X, item.Y, item.Width, item.Height));
+        }
+    }
+
+    private void SelectCustomTextElement(Slide slide, SlideTextElement item)
+    {
+        _selectedCustomText = item; _selectedTextElement = "Custom";
+        _loadingEditor = true;
+        TextElementPicker.SelectedItem = "Texte ajouté"; SelectedElementTextEditor.Text = item.Text;
+        LoadSelectedTextStyle(slide); _loadingEditor = false; UpdatePreview();
+    }
+
+    private void UpdateCustomElementPosition(SlideTextElement item, View view, PanUpdatedEventArgs e)
+    {
+        if (PreviewCanvas.Width <= 0 || PreviewCanvas.Height <= 0) return;
+        if (e.StatusType == GestureStatus.Started) { _customDragStartX[item.Id] = item.X; _customDragStartY[item.Id] = item.Y; SelectCustomTextElement(SelectedSlide!, item); }
+        else if (e.StatusType == GestureStatus.Running)
+        {
+            item.X = Math.Clamp(_customDragStartX[item.Id] + e.TotalX / PreviewCanvas.Width, 0, 0.90);
+            item.Y = Math.Clamp(_customDragStartY[item.Id] + e.TotalY / PreviewCanvas.Height, 0, 0.90);
+            AbsoluteLayout.SetLayoutBounds(view, new Rect(item.X, item.Y, item.Width, item.Height));
+        }
+        else if (e.StatusType == GestureStatus.Completed) ScheduleAutosave();
+    }
+
+    private void UpdateCustomElementSize(SlideTextElement item, View view, PanUpdatedEventArgs e)
+    {
+        if (PreviewCanvas.Width <= 0 || PreviewCanvas.Height <= 0) return;
+        if (e.StatusType == GestureStatus.Started) { _customResizeStartWidth[item.Id] = item.Width; _customResizeStartHeight[item.Id] = item.Height; if (SelectedSlide is Slide slide) SelectCustomTextElement(slide, item); }
+        else if (e.StatusType == GestureStatus.Running)
+        {
+            item.Width = Math.Clamp(_customResizeStartWidth[item.Id] + e.TotalX / PreviewCanvas.Width, 0.15, 0.95);
+            item.Height = Math.Clamp(_customResizeStartHeight[item.Id] + e.TotalY / PreviewCanvas.Height, 0.08, 0.85);
+            AbsoluteLayout.SetLayoutBounds(view, new Rect(item.X, item.Y, item.Width, item.Height));
+        }
+        else if (e.StatusType == GestureStatus.Completed) ScheduleAutosave();
     }
 
     private void OnAddSlideClicked(object? sender, EventArgs e)
