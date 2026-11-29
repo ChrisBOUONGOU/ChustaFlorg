@@ -28,6 +28,9 @@ public partial class MainPage : ContentPage
     private readonly ProjectTransferService _transferService = new();
     private PresentationProject _project = new();
     private bool _loadingEditor;
+    private string _selectedTextElement = "Title";
+    private double _dragStartX;
+    private double _dragStartY;
     private bool _recoveryChecked;
     private bool? _compactLayout;
     private int _selectedIndex;
@@ -49,6 +52,8 @@ public partial class MainPage : ContentPage
         BibleContentHost.Content = new BiblePage(AddSlidesToPlaylist);
         WorshipContentHost.Content = new WorshipPage(AddSlidesToPlaylist);
         ApplicationThemePicker.ItemsSource = ApplicationThemeService.ThemeNames.ToList();
+        TextElementPicker.ItemsSource = new[] { "Titre", "Contenu" };
+        FontFamilyPicker.ItemsSource = new[] { "Arial", "Verdana", "Georgia", "Times New Roman", "Courier New" };
         ApplicationThemePicker.SelectedItem = ApplicationThemeService.GetSavedThemeName();
         ApplyApplicationTheme(ApplicationThemePicker.SelectedItem as string ?? "Default");
         LoadMediaLibrary();
@@ -187,6 +192,8 @@ public partial class MainPage : ContentPage
         TitleEditor.Text = slide.Title;
         BodyEditor.Text = slide.Body;
         TransitionPicker.SelectedItem = slide.Transition;
+        TextElementPicker.SelectedItem = _selectedTextElement == "Title" ? "Titre" : "Contenu";
+        LoadSelectedTextStyle(slide);
         _loadingEditor = false;
         UpdatePreview();
     }
@@ -205,6 +212,156 @@ public partial class MainPage : ContentPage
         ScheduleAutosave();
     }
 
+    private void LoadSelectedTextStyle(Slide slide)
+    {
+        var isTitle = _selectedTextElement == "Title";
+        FontFamilyPicker.SelectedItem = isTitle ? slide.TitleFontFamily : slide.BodyFontFamily;
+        TextColorEditor.Text = isTitle ? slide.TitleTextColor : slide.BodyTextColor;
+        FontSizeSlider.Value = Math.Clamp(isTitle ? slide.TitleFontSize : slide.BodyFontSize, 12, 96);
+        FontSizeValueLabel.Text = $"{FontSizeSlider.Value:0} pt";
+        TextAlignmentPicker.SelectedItem = isTitle ? slide.TitleAlignment : slide.BodyAlignment;
+    }
+
+    private void OnTextElementChanged(object? sender, EventArgs e)
+    {
+        if (SlidesList.SelectedItem is not Slide slide || TextElementPicker.SelectedItem is not string selected)
+            return;
+        _selectedTextElement = selected == "Titre" ? "Title" : "Body";
+        _loadingEditor = true;
+        LoadSelectedTextStyle(slide);
+        _loadingEditor = false;
+        UpdatePreview();
+    }
+
+    private void OnTextStyleChanged(object? sender, EventArgs e)
+    {
+        if (_loadingEditor || SlidesList.SelectedItem is not Slide slide)
+            return;
+
+        var font = FontFamilyPicker.SelectedItem?.ToString() ?? "Arial";
+        var alignment = TextAlignmentPicker.SelectedItem?.ToString() ?? "Centre";
+        var colorText = TextColorEditor.Text?.Trim() ?? string.Empty;
+        Color parsedColor;
+        try { parsedColor = Color.FromArgb(colorText); }
+        catch { return; }
+
+        if (_selectedTextElement == "Title")
+        {
+            slide.TitleFontFamily = font;
+            slide.TitleTextColor = colorText;
+            slide.TitleAlignment = alignment;
+        }
+        else
+        {
+            slide.BodyFontFamily = font;
+            slide.BodyTextColor = colorText;
+            slide.BodyAlignment = alignment;
+        }
+
+        UpdatePreview();
+        ScheduleAutosave();
+    }
+
+    private void OnFontSizeChanged(object? sender, ValueChangedEventArgs e)
+    {
+        if (_loadingEditor || SlidesList.SelectedItem is not Slide slide)
+            return;
+
+        FontSizeValueLabel.Text = $"{e.NewValue:0} pt";
+        if (_selectedTextElement == "Title")
+            slide.TitleFontSize = e.NewValue;
+        else
+            slide.BodyFontSize = e.NewValue;
+
+        UpdatePreview();
+        ScheduleAutosave();
+    }
+
+    private void OnTitleElementTapped(object? sender, TappedEventArgs e)
+    {
+        _selectedTextElement = "Title";
+        if (SlidesList.SelectedItem is Slide slide)
+        {
+            _loadingEditor = true;
+            TextElementPicker.SelectedItem = "Titre";
+            LoadSelectedTextStyle(slide);
+            _loadingEditor = false;
+            UpdatePreview();
+        }
+    }
+
+    private void OnBodyElementTapped(object? sender, TappedEventArgs e)
+    {
+        _selectedTextElement = "Body";
+        if (SlidesList.SelectedItem is Slide slide)
+        {
+            _loadingEditor = true;
+            TextElementPicker.SelectedItem = "Contenu";
+            LoadSelectedTextStyle(slide);
+            _loadingEditor = false;
+            UpdatePreview();
+        }
+    }
+
+    private void OnTitlePanUpdated(object? sender, PanUpdatedEventArgs e) =>
+        UpdateElementPosition(isTitle: true, e);
+
+    private void OnBodyPanUpdated(object? sender, PanUpdatedEventArgs e) =>
+        UpdateElementPosition(isTitle: false, e);
+
+    private void UpdateElementPosition(bool isTitle, PanUpdatedEventArgs e)
+    {
+        if (SlidesList.SelectedItem is not Slide slide || PreviewCanvas.Width <= 0 || PreviewCanvas.Height <= 0)
+            return;
+
+        var startX = isTitle ? slide.TitleX : slide.BodyX;
+        var startY = isTitle ? slide.TitleY : slide.BodyY;
+        var maxX = isTitle ? 0.28 : 0.12;
+        var maxY = isTitle ? 0.76 : 0.62;
+
+        if (e.StatusType == GestureStatus.Started)
+        {
+            _dragStartX = startX;
+            _dragStartY = startY;
+            _selectedTextElement = isTitle ? "Title" : "Body";
+            _loadingEditor = true;
+            TextElementPicker.SelectedItem = isTitle ? "Titre" : "Contenu";
+            LoadSelectedTextStyle(slide);
+            _loadingEditor = false;
+            UpdatePreview();
+            return;
+        }
+
+        if (e.StatusType == GestureStatus.Running)
+        {
+            var newX = Math.Clamp(_dragStartX + e.TotalX / PreviewCanvas.Width, 0, maxX);
+            var newY = Math.Clamp(_dragStartY + e.TotalY / PreviewCanvas.Height, 0, maxY);
+            if (isTitle)
+            {
+                slide.TitleX = newX;
+                slide.TitleY = newY;
+            }
+            else
+            {
+                slide.BodyX = newX;
+                slide.BodyY = newY;
+            }
+            UpdatePreview();
+        }
+        else if (e.StatusType == GestureStatus.Completed)
+        {
+            ScheduleAutosave();
+            SetStatus("Position de l'élément enregistrée.");
+        }
+    }
+
+    private static TextAlignment GetTextAlignment(string? alignment) => alignment switch
+    {
+        "Gauche" => TextAlignment.Start,
+        "Droite" => TextAlignment.End,
+        _ => TextAlignment.Center
+    };
+
     private void UpdatePreview()
     {
         if (_slides.Count == 0)
@@ -216,7 +373,22 @@ public partial class MainPage : ContentPage
 
         var slide = SlidesList.SelectedItem as Slide ?? _slides[Math.Clamp(_selectedIndex, 0, _slides.Count - 1)];
         PreviewTitle.Text = slide.Title;
+        PreviewTitle.FontFamily = slide.TitleFontFamily;
+        PreviewTitle.FontSize = slide.TitleFontSize;
+        PreviewTitle.TextColor = Color.FromArgb(slide.TitleTextColor);
+        PreviewTitle.HorizontalTextAlignment = GetTextAlignment(slide.TitleAlignment);
+
         PreviewBody.Text = slide.Body;
+        PreviewBody.FontFamily = slide.BodyFontFamily;
+        PreviewBody.FontSize = slide.BodyFontSize;
+        PreviewBody.TextColor = Color.FromArgb(slide.BodyTextColor);
+        PreviewBody.HorizontalTextAlignment = GetTextAlignment(slide.BodyAlignment);
+
+        AbsoluteLayout.SetLayoutBounds(PreviewTitleBorder, new Rect(slide.TitleX, slide.TitleY, 0.72, 0.24));
+        AbsoluteLayout.SetLayoutBounds(PreviewBodyBorder, new Rect(slide.BodyX, slide.BodyY, 0.88, 0.36));
+        PreviewTitleBorder.Stroke = _selectedTextElement == "Title" ? Color.FromArgb("#D8B46A") : Colors.Transparent;
+        PreviewBodyBorder.Stroke = _selectedTextElement == "Body" ? Color.FromArgb("#D8B46A") : Colors.Transparent;
+
         PreviewBackground.Source = !string.IsNullOrWhiteSpace(slide.BackgroundPath) && File.Exists(slide.BackgroundPath) ? ImageSource.FromFile(slide.BackgroundPath) : null;
         PreviewBackground.IsVisible = PreviewBackground.Source is not null;
         PreviewPanel.BackgroundColor = Color.FromArgb(slide.BackgroundColor);
