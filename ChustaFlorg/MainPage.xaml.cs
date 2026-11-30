@@ -530,6 +530,7 @@ function save(){{location.href='chustaflorg://canvas?target={encodedTarget}&html
         }
 
         UpdatePreview();
+        _activeSession?.NotifyContentChanged();
         ScheduleAutosave();
     }
 
@@ -547,6 +548,7 @@ function save(){{location.href='chustaflorg://canvas?target={encodedTarget}&html
             slide.BodyFontSize = e.NewValue;
 
         UpdatePreview();
+        _activeSession?.NotifyContentChanged();
         ScheduleAutosave();
     }
 
