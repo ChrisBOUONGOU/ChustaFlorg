@@ -313,7 +313,7 @@ function saveText(){{const html=encodeURIComponent(editor.innerHTML);window.loca
 <style>
 *{{box-sizing:border-box}}html,body{{margin:0;width:100%;height:100%;overflow:hidden;background:{editorBackground};background-color:{editorBackground};color:{safeColor};font-family:'{safeFont}',Arial,sans-serif}}
 .toolbar{{height:27px;display:flex;gap:3px;align-items:center;opacity:.88}}button{{border:1px solid #D8B46A;border-radius:3px;background:#182235;color:white;font-size:11px;padding:2px 6px}}input{{width:23px;height:21px;padding:0;border:0;background:transparent}}
-#editor{{height:calc(100% - 29px);min-height:25px;overflow:auto;outline:none;white-space:pre-wrap;overflow-wrap:anywhere;text-align:{align};font-size:{fontSize}px;color:{safeColor};font-family:'{safeFont}',Arial,sans-serif;background:transparent!important;background-color:transparent!important;user-select:text;-webkit-user-select:text;cursor:text}}#editor *{{background:transparent!important;background-color:transparent!important;background-image:none!important}}
+#editor{{height:calc(100% - 29px);min-height:25px;overflow:auto;outline:none;white-space:pre-wrap;overflow-wrap:anywhere;text-align:{align};font-size:{fontSize}px!important;color:{safeColor};font-family:'{safeFont}',Arial,sans-serif;background:transparent!important;background-color:transparent!important;user-select:text;-webkit-user-select:text;cursor:text}}#editor *{{font-size:inherit!important;background:transparent!important;background-color:transparent!important;background-image:none!important}}
 </style></head><body><div class='toolbar'>
 <button onmousedown='event.preventDefault()' onclick=""fmt('bold')""><b>G</b></button>
 <button onmousedown='event.preventDefault()' onclick=""fmt('italic')""><i>I</i></button>
