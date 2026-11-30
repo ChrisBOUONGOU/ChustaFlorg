@@ -288,6 +288,10 @@ function saveText(){{const html=encodeURIComponent(editor.innerHTML);window.loca
         var editorBackground = hasBackgroundImage ? "transparent" : (Regex.IsMatch(slideBackgroundColor ?? "", @"^#[0-9a-fA-F]{6}$") ? slideBackgroundColor : "#111827");
         var safeFont = WebUtility.HtmlEncode(fontFamily);
         var safeColor = Regex.IsMatch(color ?? "", @"^#[0-9a-fA-F]{6}$") ? color : "#FFFFFF";
+        var backgroundColor = Regex.IsMatch(slideBackgroundColor ?? "", @"^#[0-9a-fA-F]{6}$") ? slideBackgroundColor : "#111827";
+        if (!hasBackgroundImage)
+            safeColor = GetReadableTextColor(safeColor, backgroundColor);
+        var editorBackground = "transparent";
         var align = alignment == "Gauche" ? "left" : alignment == "Droite" ? "right" : "center";
         var encodedTarget = WebUtility.UrlEncode(target);
         return $@"<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>
@@ -310,6 +314,29 @@ function colorText(v){{restore();document.execCommand('foreColor',false,v);remem
 document.addEventListener('selectionchange',remember);ed.addEventListener('mouseup',remember);ed.addEventListener('keyup',remember);
 function save(){{location.href='chustaflorg://canvas?target={encodedTarget}&html='+encodeURIComponent(ed.innerHTML);}}
 </script></body></html>";
+    }
+
+    private static string GetReadableTextColor(string preferredColor, string backgroundColor)
+    {
+        static double Luminance(string hex)
+        {
+            var r = Convert.ToInt32(hex.Substring(1, 2), 16) / 255.0;
+            var g = Convert.ToInt32(hex.Substring(3, 2), 16) / 255.0;
+            var b = Convert.ToInt32(hex.Substring(5, 2), 16) / 255.0;
+            static double Linear(double value) => value <= 0.04045 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4);
+            return 0.2126 * Linear(r) + 0.7152 * Linear(g) + 0.0722 * Linear(b);
+        }
+
+        var foregroundLuminance = Luminance(preferredColor);
+        var backgroundLuminance = Luminance(backgroundColor);
+        var contrast = (Math.Max(foregroundLuminance, backgroundLuminance) + 0.05) /
+                       (Math.Min(foregroundLuminance, backgroundLuminance) + 0.05);
+        if (contrast >= 4.5)
+            return preferredColor;
+
+        var blackContrast = (backgroundLuminance + 0.05) / 0.05;
+        var whiteContrast = 1.05 / (backgroundLuminance + 0.05);
+        return whiteContrast >= blackContrast ? "#FFFFFF" : "#000000";
     }
 
     private void OnCanvasTextNavigating(object? sender, WebNavigatingEventArgs e)
@@ -673,7 +700,7 @@ function save(){{location.href='chustaflorg://canvas?target={encodedTarget}&html
         PreviewBodyBorder.IsVisible = slide.BodyVisible;
         PreviewTitle.Text = slide.Title;
         var titleHtml = slide.TitleHtmlContent ?? WebUtility.HtmlEncode(slide.Title);
-        var titleSignature = titleHtml + "|" + slide.TitleFontFamily + "|" + slide.TitleFontSize + "|" + slide.TitleTextColor + "|" + slide.TitleAlignment;
+        var titleSignature = titleHtml + "|" + slide.TitleFontFamily + "|" + slide.TitleFontSize + "|" + slide.TitleTextColor + "|" + slide.TitleAlignment + "|" + slide.BackgroundColor + "|" + slide.BackgroundPath;
         if (!_canvasEditorCache.TryGetValue("title", out var cachedTitle) || cachedTitle != titleSignature)
         {
             PreviewTitleEditor.Source = new HtmlWebViewSource { Html = BuildCanvasEditorHtml(titleHtml, slide.TitleFontFamily, slide.TitleFontSize, slide.TitleTextColor, slide.TitleAlignment, "title", slide.BackgroundColor, !string.IsNullOrWhiteSpace(slide.BackgroundPath) && File.Exists(slide.BackgroundPath)) };
@@ -686,7 +713,7 @@ function save(){{location.href='chustaflorg://canvas?target={encodedTarget}&html
 
         PreviewBody.Text = slide.Body;
         var bodyHtml = slide.BodyHtmlContent ?? WebUtility.HtmlEncode(slide.Body);
-        var bodySignature = bodyHtml + "|" + slide.BodyFontFamily + "|" + slide.BodyFontSize + "|" + slide.BodyTextColor + "|" + slide.BodyAlignment;
+        var bodySignature = bodyHtml + "|" + slide.BodyFontFamily + "|" + slide.BodyFontSize + "|" + slide.BodyTextColor + "|" + slide.BodyAlignment + "|" + slide.BackgroundColor + "|" + slide.BackgroundPath;
         if (!_canvasEditorCache.TryGetValue("body", out var cachedBody) || cachedBody != bodySignature)
         {
             PreviewBodyEditor.Source = new HtmlWebViewSource { Html = BuildCanvasEditorHtml(bodyHtml, slide.BodyFontFamily, slide.BodyFontSize, slide.BodyTextColor, slide.BodyAlignment, "body", slide.BackgroundColor, !string.IsNullOrWhiteSpace(slide.BackgroundPath) && File.Exists(slide.BackgroundPath)) };
@@ -741,7 +768,7 @@ function save(){{location.href='chustaflorg://canvas?target={encodedTarget}&html
             {
                 var key = "custom:" + item.Id;
                 var html = item.HtmlContent ?? WebUtility.HtmlEncode(item.Text);
-                var signature = html + "|" + item.FontFamily + "|" + item.FontSize + "|" + item.TextColor + "|" + item.Alignment;
+                var signature = html + "|" + item.FontFamily + "|" + item.FontSize + "|" + item.TextColor + "|" + item.Alignment + "|" + slide.BackgroundColor + "|" + slide.BackgroundPath;
                 if (!_canvasEditorCache.TryGetValue(key, out var cached) || cached != signature)
                 {
                     canvasEditor.Source = new HtmlWebViewSource { Html = BuildCanvasEditorHtml(html, item.FontFamily, item.FontSize, item.TextColor, item.Alignment, item.Id.ToString(), slide.BackgroundColor, !string.IsNullOrWhiteSpace(slide.BackgroundPath) && File.Exists(slide.BackgroundPath)) };
