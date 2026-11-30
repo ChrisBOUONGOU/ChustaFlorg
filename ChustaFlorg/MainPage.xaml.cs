@@ -330,7 +330,8 @@ function restore(){{if(!range)return;ed.focus();let s=getSelection();s.removeAll
 function fmt(cmd){{restore();document.execCommand(cmd,false,null);remember();}}
 function colorText(v){{restore();document.execCommand('foreColor',false,v);remember();}}
 document.addEventListener('selectionchange',remember);ed.addEventListener('mouseup',remember);ed.addEventListener('keyup',remember);
-window.setCanvasStyle=function(size,color,font,align){{ed.style.setProperty('font-size',size+'px','important');ed.style.setProperty('color',color,'important');ed.style.setProperty('font-family',font+', Arial, sans-serif','important');ed.style.setProperty('text-align',align,'important');}};\nfunction save(){{location.href='chustaflorg://canvas?target={encodedTarget}&html='+encodeURIComponent(ed.innerHTML);}}
+window.setCanvasStyle=function(size,color,font,align){{ed.style.setProperty('font-size',size+'px','important');ed.style.setProperty('color',color,'important');ed.style.setProperty('font-family',font+', Arial, sans-serif','important');ed.style.setProperty('text-align',align,'important');}};
+function save(){{location.href='chustaflorg://canvas?target={encodedTarget}&html='+encodeURIComponent(ed.innerHTML);}}
 </script></body></html>";
     }
 
