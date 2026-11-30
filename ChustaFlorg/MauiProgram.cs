@@ -15,6 +15,15 @@ namespace ChustaFlorg
                     fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
                 });
 
+
+            // Rend le fond natif des WebView Windows transparent pour laisser voir la diapositive.
+#if WINDOWS
+            Microsoft.Maui.Handlers.WebViewHandler.Mapper.AppendToMapping("TransparentSlideWebView", (handler, view) =>
+            {
+                handler.PlatformView.DefaultBackgroundColor = Windows.UI.Color.FromArgb(0, 0, 0, 0);
+            });
+#endif
+
 #if DEBUG
     		builder.Logging.AddDebug();
 #endif
