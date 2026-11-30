@@ -16,11 +16,16 @@ namespace ChustaFlorg
                 });
 
 
-            // Rend le fond natif des WebView Windows transparent pour laisser voir la diapositive.
+            // Synchronise le fond natif WebView2 avec la couleur MAUI du contrôle.
 #if WINDOWS
-            Microsoft.Maui.Handlers.WebViewHandler.Mapper.AppendToMapping("TransparentSlideWebView", (handler, view) =>
+            Microsoft.Maui.Handlers.WebViewHandler.Mapper.AppendToMapping("SlideBackgroundWebView", (handler, view) =>
             {
-                handler.PlatformView.DefaultBackgroundColor = Windows.UI.Color.FromArgb(0, 0, 0, 0);
+                var background = view.BackgroundColor ?? Colors.Transparent;
+                handler.PlatformView.DefaultBackgroundColor = Windows.UI.Color.FromArgb(
+                    (byte)(background.Alpha * 255),
+                    (byte)(background.Red * 255),
+                    (byte)(background.Green * 255),
+                    (byte)(background.Blue * 255));
             });
 #endif
 
