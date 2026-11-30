@@ -57,6 +57,8 @@ public partial class MainPage : ContentPage
     public MainPage()
     {
         InitializeComponent();
+        PreviewTitleEditor.Navigated += OnTitleCanvasEditorNavigated;
+        PreviewBodyEditor.Navigated += OnBodyCanvasEditorNavigated;
         foreach (var slide in _project.Slides)
             _slides.Add(slide);
 
@@ -699,6 +701,18 @@ window.setCanvasStyle=function(size,color,font,align){{ed.style.setProperty('fon
         _ => TextAlignment.Center
     };
 
+    private void OnTitleCanvasEditorNavigated(object? sender, WebNavigatedEventArgs e)
+    {
+        if (SelectedSlide is not Slide slide) return;
+        ApplyCanvasEditorStyle(PreviewTitleEditor, slide.TitleFontFamily, slide.TitleFontSize, slide.TitleTextColor, slide.TitleAlignment, slide.BackgroundColor, !string.IsNullOrWhiteSpace(slide.BackgroundPath) && File.Exists(slide.BackgroundPath));
+    }
+
+    private void OnBodyCanvasEditorNavigated(object? sender, WebNavigatedEventArgs e)
+    {
+        if (SelectedSlide is not Slide slide) return;
+        ApplyCanvasEditorStyle(PreviewBodyEditor, slide.BodyFontFamily, slide.BodyFontSize, slide.BodyTextColor, slide.BodyAlignment, slide.BackgroundColor, !string.IsNullOrWhiteSpace(slide.BackgroundPath) && File.Exists(slide.BackgroundPath));
+    }
+
     private static async void ApplyCanvasEditorStyle(WebView editor, string fontFamily, double fontSize, string textColor, string alignment, string backgroundColor, bool hasBackgroundImage)
     {
         try
@@ -789,6 +803,13 @@ window.setCanvasStyle=function(size,color,font,align){{ed.style.setProperty('fon
             {
                 var editor = new WebView { BackgroundColor = Colors.Transparent };
                 editor.Navigating += OnCanvasTextNavigating;
+                editor.Navigated += (_, _) =>
+                {
+                    if (SelectedSlide is not Slide currentSlide) return;
+                    var currentItem = currentSlide.TextElements.FirstOrDefault(x => x.Id == item.Id);
+                    if (currentItem is null) return;
+                    ApplyCanvasEditorStyle(editor, currentItem.FontFamily, currentItem.FontSize, currentItem.TextColor, currentItem.Alignment, currentSlide.BackgroundColor, !string.IsNullOrWhiteSpace(currentSlide.BackgroundPath) && File.Exists(currentSlide.BackgroundPath));
+                };
                 _customCanvasEditors[item.Id] = editor;
                 var move = new Border { WidthRequest = 24, HeightRequest = 22, BackgroundColor = Color.FromArgb("#263246"), Stroke = Color.FromArgb("#D8B46A"), StrokeThickness = 1, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 4 }, HorizontalOptions = LayoutOptions.Start, VerticalOptions = LayoutOptions.Start, ZIndex = 6, Content = new Label { Text = "✥", TextColor = Colors.White, FontSize = 13, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center, InputTransparent = true } };
                 var resize = new Border { WidthRequest = 22, HeightRequest = 22, BackgroundColor = Color.FromArgb("#D8B46A"), Stroke = Color.FromArgb("#111827"), StrokeThickness = 1, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 4 }, HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.End, ZIndex = 5, Content = new Label { Text = "↘", TextColor = Color.FromArgb("#111827"), FontSize = 15, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center, InputTransparent = true } };
