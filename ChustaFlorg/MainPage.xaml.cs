@@ -3,6 +3,7 @@ using Microsoft.Maui.ApplicationModel.DataTransfer;
 using System.IO;
 using System.Net;
 using System.Text.RegularExpressions;
+using System.Text.Json;
 using ChustaFlorg.Models;
 using ChustaFlorg.Services;
 
@@ -327,7 +328,7 @@ function restore(){{if(!range)return;ed.focus();let s=getSelection();s.removeAll
 function fmt(cmd){{restore();document.execCommand(cmd,false,null);remember();}}
 function colorText(v){{restore();document.execCommand('foreColor',false,v);remember();}}
 document.addEventListener('selectionchange',remember);ed.addEventListener('mouseup',remember);ed.addEventListener('keyup',remember);
-function save(){{location.href='chustaflorg://canvas?target={encodedTarget}&html='+encodeURIComponent(ed.innerHTML);}}
+window.setCanvasStyle=function(size,color,font,align){{ed.style.setProperty('font-size',size+'px','important');ed.style.setProperty('color',color,'important');ed.style.setProperty('font-family',font+', Arial, sans-serif','important');ed.style.setProperty('text-align',align,'important');}};\nfunction save(){{location.href='chustaflorg://canvas?target={encodedTarget}&html='+encodeURIComponent(ed.innerHTML);}}
 </script></body></html>";
     }
 
@@ -698,6 +699,19 @@ function save(){{location.href='chustaflorg://canvas?target={encodedTarget}&html
         _ => TextAlignment.Center
     };
 
+    private static async void ApplyCanvasEditorStyle(WebView editor, string fontFamily, double fontSize, string textColor, string alignment, string backgroundColor, bool hasBackgroundImage)
+    {
+        try
+        {
+            var safeColor = Regex.IsMatch(textColor ?? "", @"^#[0-9a-fA-F]{6}$") ? textColor : "#FFFFFF";
+            var safeBackground = Regex.IsMatch(backgroundColor ?? "", @"^#[0-9a-fA-F]{6}$") ? backgroundColor : "#111827";
+            if (!hasBackgroundImage) safeColor = GetReadableTextColor(safeColor, safeBackground);
+            var align = alignment == "Gauche" ? "left" : alignment == "Droite" ? "right" : "center";
+            var script = "window.setCanvasStyle && window.setCanvasStyle(" + JsonSerializer.Serialize(fontSize) + "," + JsonSerializer.Serialize(safeColor) + "," + JsonSerializer.Serialize(fontFamily) + "," + JsonSerializer.Serialize(align) + ");";
+            await editor.EvaluateJavaScriptAsync(script);
+        }
+        catch { }
+    }
     private void UpdatePreview()
     {
         // Le changement de diapositive recharge le contenu des éditeurs intégrés.
@@ -718,12 +732,13 @@ function save(){{location.href='chustaflorg://canvas?target={encodedTarget}&html
         PreviewTitle.Text = slide.Title;
         ApplyNativeWebViewBackground(PreviewTitleEditor, !string.IsNullOrWhiteSpace(slide.BackgroundPath) && File.Exists(slide.BackgroundPath) ? Colors.Transparent : Color.FromArgb(slide.BackgroundColor));
         var titleHtml = slide.TitleHtmlContent ?? WebUtility.HtmlEncode(slide.Title);
-        var titleSignature = titleHtml + "|" + slide.TitleFontFamily + "|" + slide.TitleFontSize + "|" + slide.TitleTextColor + "|" + slide.TitleAlignment + "|" + slide.BackgroundColor + "|" + slide.BackgroundPath;
+        var titleSignature = titleHtml + "|" + slide.BackgroundColor + "|" + slide.BackgroundPath;
         if (!_canvasEditorCache.TryGetValue("title", out var cachedTitle) || cachedTitle != titleSignature)
         {
             PreviewTitleEditor.Source = new HtmlWebViewSource { Html = BuildCanvasEditorHtml(titleHtml, slide.TitleFontFamily, slide.TitleFontSize, slide.TitleTextColor, slide.TitleAlignment, "title", slide.BackgroundColor, !string.IsNullOrWhiteSpace(slide.BackgroundPath) && File.Exists(slide.BackgroundPath)) };
             _canvasEditorCache["title"] = titleSignature;
         }
+        ApplyCanvasEditorStyle(PreviewTitleEditor, slide.TitleFontFamily, slide.TitleFontSize, slide.TitleTextColor, slide.TitleAlignment, slide.BackgroundColor, !string.IsNullOrWhiteSpace(slide.BackgroundPath) && File.Exists(slide.BackgroundPath));
         PreviewTitle.FontFamily = slide.TitleFontFamily;
         PreviewTitle.FontSize = slide.TitleFontSize;
         PreviewTitle.TextColor = Color.FromArgb(slide.TitleTextColor);
@@ -732,12 +747,13 @@ function save(){{location.href='chustaflorg://canvas?target={encodedTarget}&html
         PreviewBody.Text = slide.Body;
         ApplyNativeWebViewBackground(PreviewBodyEditor, !string.IsNullOrWhiteSpace(slide.BackgroundPath) && File.Exists(slide.BackgroundPath) ? Colors.Transparent : Color.FromArgb(slide.BackgroundColor));
         var bodyHtml = slide.BodyHtmlContent ?? WebUtility.HtmlEncode(slide.Body);
-        var bodySignature = bodyHtml + "|" + slide.BodyFontFamily + "|" + slide.BodyFontSize + "|" + slide.BodyTextColor + "|" + slide.BodyAlignment + "|" + slide.BackgroundColor + "|" + slide.BackgroundPath;
+        var bodySignature = bodyHtml + "|" + slide.BackgroundColor + "|" + slide.BackgroundPath;
         if (!_canvasEditorCache.TryGetValue("body", out var cachedBody) || cachedBody != bodySignature)
         {
             PreviewBodyEditor.Source = new HtmlWebViewSource { Html = BuildCanvasEditorHtml(bodyHtml, slide.BodyFontFamily, slide.BodyFontSize, slide.BodyTextColor, slide.BodyAlignment, "body", slide.BackgroundColor, !string.IsNullOrWhiteSpace(slide.BackgroundPath) && File.Exists(slide.BackgroundPath)) };
             _canvasEditorCache["body"] = bodySignature;
         }
+        ApplyCanvasEditorStyle(PreviewBodyEditor, slide.BodyFontFamily, slide.BodyFontSize, slide.BodyTextColor, slide.BodyAlignment, slide.BackgroundColor, !string.IsNullOrWhiteSpace(slide.BackgroundPath) && File.Exists(slide.BackgroundPath));
         PreviewBody.FontFamily = slide.BodyFontFamily;
         PreviewBody.FontSize = slide.BodyFontSize;
         PreviewBody.TextColor = Color.FromArgb(slide.BodyTextColor);
@@ -788,12 +804,13 @@ function save(){{location.href='chustaflorg://canvas?target={encodedTarget}&html
                 ApplyNativeWebViewBackground(canvasEditor, !string.IsNullOrWhiteSpace(slide.BackgroundPath) && File.Exists(slide.BackgroundPath) ? Colors.Transparent : Color.FromArgb(slide.BackgroundColor));
                 var key = "custom:" + item.Id;
                 var html = item.HtmlContent ?? WebUtility.HtmlEncode(item.Text);
-                var signature = html + "|" + item.FontFamily + "|" + item.FontSize + "|" + item.TextColor + "|" + item.Alignment + "|" + slide.BackgroundColor + "|" + slide.BackgroundPath;
+                var signature = html + "|" + slide.BackgroundColor + "|" + slide.BackgroundPath;
                 if (!_canvasEditorCache.TryGetValue(key, out var cached) || cached != signature)
                 {
                     canvasEditor.Source = new HtmlWebViewSource { Html = BuildCanvasEditorHtml(html, item.FontFamily, item.FontSize, item.TextColor, item.Alignment, item.Id.ToString(), slide.BackgroundColor, !string.IsNullOrWhiteSpace(slide.BackgroundPath) && File.Exists(slide.BackgroundPath)) };
                     _canvasEditorCache[key] = signature;
                 }
+                ApplyCanvasEditorStyle(canvasEditor, item.FontFamily, item.FontSize, item.TextColor, item.Alignment, slide.BackgroundColor, !string.IsNullOrWhiteSpace(slide.BackgroundPath) && File.Exists(slide.BackgroundPath));
             }
             border.Stroke = _selectedCustomText?.Id == item.Id ? Color.FromArgb("#FBBF24") : Color.FromArgb("#D8B46A");
             AbsoluteLayout.SetLayoutFlags(border, Microsoft.Maui.Layouts.AbsoluteLayoutFlags.All);
