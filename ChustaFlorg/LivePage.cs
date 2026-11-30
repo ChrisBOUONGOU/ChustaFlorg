@@ -131,6 +131,30 @@ public sealed class LivePage : ContentPage
         Content = _root;
     }
 
+    private static string? ExtractHtmlTextColor(string tag)
+    {
+        // Le WebView peut produire du HTML avec une couleur hexadécimale ou rgb().
+        var hex = Regex.Match(tag, @"(?:color\s*[:=]\s*['""]?|#)(#[0-9a-fA-F]{6})", RegexOptions.IgnoreCase);
+        if (hex.Success) return hex.Groups[1].Value;
+
+        var shortHex = Regex.Match(tag, @"color\s*=\s*['""]?#([0-9a-fA-F]{3})", RegexOptions.IgnoreCase);
+        if (shortHex.Success)
+        {
+            var value = shortHex.Groups[1].Value;
+            return "#" + string.Concat(value.Select(ch => new string(ch, 2)));
+        }
+
+        var rgb = Regex.Match(tag, @"color\s*:\s*rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)", RegexOptions.IgnoreCase);
+        if (rgb.Success &&
+            int.TryParse(rgb.Groups[1].Value, out var red) &&
+            int.TryParse(rgb.Groups[2].Value, out var green) &&
+            int.TryParse(rgb.Groups[3].Value, out var blue) &&
+            red <= 255 && green <= 255 && blue <= 255)
+            return $"#{red:X2}{green:X2}{blue:X2}";
+
+        return null;
+    }
+
     private static FormattedString CreateLiveFormattedText(string? html, string plainText, string defaultColor)
     {
         var formatted = new FormattedString();
@@ -150,8 +174,8 @@ public sealed class LivePage : ContentPage
                 if (tag.StartsWith("</b") || tag.StartsWith("</strong")) bold = false;
                 if (tag.StartsWith("<i") || tag.StartsWith("<em")) italic = true;
                 if (tag.StartsWith("</i") || tag.StartsWith("</em")) italic = false;
-                var match = Regex.Match(value, @"(?:color\s*[:=]\s*['""]?|#)(#[0-9a-fA-F]{6})");
-                if (match.Success) color = match.Groups[1].Value;
+                var parsedColor = ExtractHtmlTextColor(value);
+                if (parsedColor is not null) color = parsedColor;
                 if (tag.StartsWith("</span") || tag.StartsWith("</font")) color = defaultColor;
                 if (tag.StartsWith("<br") || tag.StartsWith("</div") || tag.StartsWith("</p")) formatted.Spans.Add(new Span { Text = Environment.NewLine });
             }
@@ -183,8 +207,8 @@ public sealed class LivePage : ContentPage
                 if (tag.StartsWith("</b") || tag.StartsWith("</strong")) bold = false;
                 if (tag.StartsWith("<i") || tag.StartsWith("<em")) italic = true;
                 if (tag.StartsWith("</i") || tag.StartsWith("</em")) italic = false;
-                var match = Regex.Match(value, @"(?:color\s*[:=]\s*['""]?|#)(#[0-9a-fA-F]{6})");
-                if (match.Success) color = match.Groups[1].Value;
+                var parsedColor = ExtractHtmlTextColor(value);
+                if (parsedColor is not null) color = parsedColor;
                 if (tag.StartsWith("</span") || tag.StartsWith("</font")) color = item.TextColor;
                 if (tag.StartsWith("<br") || tag.StartsWith("</div") || tag.StartsWith("</p")) result.Spans.Add(new Span { Text = Environment.NewLine });
             }
@@ -261,8 +285,14 @@ public sealed class LivePage : ContentPage
         if (nextIndex < _session.Slides.Count)
         {
             var nextSlide = _session.Slides[nextIndex];
-            _nextTitle.Text = nextSlide.Title;
-            _nextBody.Text = nextSlide.Body;
+            _nextTitle.FormattedText = CreateLiveFormattedText(nextSlide.TitleHtmlContent, nextSlide.Title, nextSlide.TitleTextColor);
+            _nextTitle.FontFamily = nextSlide.TitleFontFamily;
+            _nextTitle.FontSize = nextSlide.TitleFontSize;
+            _nextTitle.TextColor = Color.FromArgb(nextSlide.TitleTextColor);
+            _nextBody.FormattedText = CreateLiveFormattedText(nextSlide.BodyHtmlContent, nextSlide.Body, nextSlide.BodyTextColor);
+            _nextBody.FontFamily = nextSlide.BodyFontFamily;
+            _nextBody.FontSize = nextSlide.BodyFontSize;
+            _nextBody.TextColor = Color.FromArgb(nextSlide.BodyTextColor);
         }
         else
         {
