@@ -35,6 +35,7 @@ public partial class MainPage : ContentPage
     private readonly Dictionary<Guid, Border> _customTextViews = new();
     private readonly Dictionary<Guid, WebView> _customCanvasEditors = new();
     private readonly Dictionary<string, string> _canvasEditorCache = new();
+    private readonly HashSet<WebView> _canvasEditorsReady = new();
     private readonly Dictionary<Guid, double> _customResizeStartWidth = new();
     private readonly Dictionary<Guid, double> _customResizeStartHeight = new();
     private readonly Dictionary<Guid, double> _customDragStartX = new();
@@ -704,18 +705,22 @@ function save(){{location.href='chustaflorg://canvas?target={encodedTarget}&html
 
     private void OnTitleCanvasEditorNavigated(object? sender, WebNavigatedEventArgs e)
     {
-        if (SelectedSlide is not Slide slide) return;
+        if (e.Result != WebNavigationResult.Success || SelectedSlide is not Slide slide) return;
+        _canvasEditorsReady.Add(PreviewTitleEditor);
         ApplyCanvasEditorStyle(PreviewTitleEditor, slide.TitleFontFamily, slide.TitleFontSize, slide.TitleTextColor, slide.TitleAlignment, slide.BackgroundColor, !string.IsNullOrWhiteSpace(slide.BackgroundPath) && File.Exists(slide.BackgroundPath));
     }
 
     private void OnBodyCanvasEditorNavigated(object? sender, WebNavigatedEventArgs e)
     {
-        if (SelectedSlide is not Slide slide) return;
+        if (e.Result != WebNavigationResult.Success || SelectedSlide is not Slide slide) return;
+        _canvasEditorsReady.Add(PreviewBodyEditor);
         ApplyCanvasEditorStyle(PreviewBodyEditor, slide.BodyFontFamily, slide.BodyFontSize, slide.BodyTextColor, slide.BodyAlignment, slide.BackgroundColor, !string.IsNullOrWhiteSpace(slide.BackgroundPath) && File.Exists(slide.BackgroundPath));
     }
 
-    private static async void ApplyCanvasEditorStyle(WebView editor, string fontFamily, double fontSize, string textColor, string alignment, string backgroundColor, bool hasBackgroundImage)
+    private async void ApplyCanvasEditorStyle(WebView editor, string fontFamily, double fontSize, string textColor, string alignment, string backgroundColor, bool hasBackgroundImage)
     {
+        // Ne jamais envoyer de JavaScript avant que la page de cet éditeur soit réellement chargée.
+        if (!_canvasEditorsReady.Contains(editor)) return;
         try
         {
             var safeColor = Regex.IsMatch(textColor ?? "", @"^#[0-9a-fA-F]{6}$") ? textColor : "#FFFFFF";
@@ -750,6 +755,7 @@ function save(){{location.href='chustaflorg://canvas?target={encodedTarget}&html
         var titleSignature = titleHtml + "|" + slide.BackgroundColor + "|" + slide.BackgroundPath;
         if (!_canvasEditorCache.TryGetValue("title", out var cachedTitle) || cachedTitle != titleSignature)
         {
+            _canvasEditorsReady.Remove(PreviewTitleEditor);
             PreviewTitleEditor.Source = new HtmlWebViewSource { Html = BuildCanvasEditorHtml(titleHtml, slide.TitleFontFamily, slide.TitleFontSize, slide.TitleTextColor, slide.TitleAlignment, "title", slide.BackgroundColor, !string.IsNullOrWhiteSpace(slide.BackgroundPath) && File.Exists(slide.BackgroundPath)) };
             _canvasEditorCache["title"] = titleSignature;
         }
@@ -765,6 +771,7 @@ function save(){{location.href='chustaflorg://canvas?target={encodedTarget}&html
         var bodySignature = bodyHtml + "|" + slide.BackgroundColor + "|" + slide.BackgroundPath;
         if (!_canvasEditorCache.TryGetValue("body", out var cachedBody) || cachedBody != bodySignature)
         {
+            _canvasEditorsReady.Remove(PreviewBodyEditor);
             PreviewBodyEditor.Source = new HtmlWebViewSource { Html = BuildCanvasEditorHtml(bodyHtml, slide.BodyFontFamily, slide.BodyFontSize, slide.BodyTextColor, slide.BodyAlignment, "body", slide.BackgroundColor, !string.IsNullOrWhiteSpace(slide.BackgroundPath) && File.Exists(slide.BackgroundPath)) };
             _canvasEditorCache["body"] = bodySignature;
         }
@@ -809,6 +816,7 @@ function save(){{location.href='chustaflorg://canvas?target={encodedTarget}&html
                     if (SelectedSlide is not Slide currentSlide) return;
                     var currentItem = currentSlide.TextElements.FirstOrDefault(x => x.Id == item.Id);
                     if (currentItem is null) return;
+                    _canvasEditorsReady.Add(editor);
                     ApplyCanvasEditorStyle(editor, currentItem.FontFamily, currentItem.FontSize, currentItem.TextColor, currentItem.Alignment, currentSlide.BackgroundColor, !string.IsNullOrWhiteSpace(currentSlide.BackgroundPath) && File.Exists(currentSlide.BackgroundPath));
                 };
                 _customCanvasEditors[item.Id] = editor;
@@ -829,6 +837,7 @@ function save(){{location.href='chustaflorg://canvas?target={encodedTarget}&html
                 var signature = html + "|" + slide.BackgroundColor + "|" + slide.BackgroundPath;
                 if (!_canvasEditorCache.TryGetValue(key, out var cached) || cached != signature)
                 {
+                    _canvasEditorsReady.Remove(canvasEditor);
                     canvasEditor.Source = new HtmlWebViewSource { Html = BuildCanvasEditorHtml(html, item.FontFamily, item.FontSize, item.TextColor, item.Alignment, item.Id.ToString(), slide.BackgroundColor, !string.IsNullOrWhiteSpace(slide.BackgroundPath) && File.Exists(slide.BackgroundPath)) };
                     _canvasEditorCache[key] = signature;
                 }
