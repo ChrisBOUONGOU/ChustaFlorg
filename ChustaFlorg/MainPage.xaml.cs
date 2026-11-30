@@ -285,7 +285,6 @@ function saveText(){{const html=encodeURIComponent(editor.innerHTML);window.loca
     // Éditeur riche directement dans la diapositive : la sélection à la souris reste possible.
     private static string BuildCanvasEditorHtml(string html, string fontFamily, double fontSize, string color, string alignment, string target, string slideBackgroundColor, bool hasBackgroundImage)
     {
-        var editorBackground = hasBackgroundImage ? "transparent" : (Regex.IsMatch(slideBackgroundColor ?? "", @"^#[0-9a-fA-F]{6}$") ? slideBackgroundColor : "#111827");
         var safeFont = WebUtility.HtmlEncode(fontFamily);
         var safeColor = Regex.IsMatch(color ?? "", @"^#[0-9a-fA-F]{6}$") ? color : "#FFFFFF";
         var backgroundColor = Regex.IsMatch(slideBackgroundColor ?? "", @"^#[0-9a-fA-F]{6}$") ? slideBackgroundColor : "#111827";
