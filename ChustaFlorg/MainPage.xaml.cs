@@ -283,15 +283,16 @@ function saveText(){{const html=encodeURIComponent(editor.innerHTML);window.loca
 
 
     // Éditeur riche directement dans la diapositive : la sélection à la souris reste possible.
-    private static string BuildCanvasEditorHtml(string html, string fontFamily, double fontSize, string color, string alignment, string target)
+    private static string BuildCanvasEditorHtml(string html, string fontFamily, double fontSize, string color, string alignment, string target, string slideBackgroundColor, bool hasBackgroundImage)
     {
+        var editorBackground = hasBackgroundImage ? "transparent" : (Regex.IsMatch(slideBackgroundColor ?? "", @"^#[0-9a-fA-F]{6}$") ? slideBackgroundColor : "#111827");
         var safeFont = WebUtility.HtmlEncode(fontFamily);
         var safeColor = Regex.IsMatch(color ?? "", @"^#[0-9a-fA-F]{6}$") ? color : "#FFFFFF";
         var align = alignment == "Gauche" ? "left" : alignment == "Droite" ? "right" : "center";
         var encodedTarget = WebUtility.UrlEncode(target);
         return $@"<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>
 <style>
-*{{box-sizing:border-box}}html,body{{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;color:{safeColor};font-family:'{safeFont}',Arial,sans-serif}}
+*{{box-sizing:border-box}}html,body{{margin:0;width:100%;height:100%;overflow:hidden;background:{editorBackground};background-color:{editorBackground};color:{safeColor};font-family:'{safeFont}',Arial,sans-serif}}
 .toolbar{{height:27px;display:flex;gap:3px;align-items:center;opacity:.88}}button{{border:1px solid #D8B46A;border-radius:3px;background:#182235;color:white;font-size:11px;padding:2px 6px}}input{{width:23px;height:21px;padding:0;border:0;background:transparent}}
 #editor{{height:calc(100% - 29px);min-height:25px;overflow:auto;outline:none;white-space:pre-wrap;overflow-wrap:anywhere;text-align:{align};font-size:{fontSize}px;color:{safeColor};font-family:'{safeFont}',Arial,sans-serif;user-select:text;-webkit-user-select:text;cursor:text}}
 </style></head><body><div class='toolbar'>
@@ -675,7 +676,7 @@ function save(){{location.href='chustaflorg://canvas?target={encodedTarget}&html
         var titleSignature = titleHtml + "|" + slide.TitleFontFamily + "|" + slide.TitleFontSize + "|" + slide.TitleTextColor + "|" + slide.TitleAlignment;
         if (!_canvasEditorCache.TryGetValue("title", out var cachedTitle) || cachedTitle != titleSignature)
         {
-            PreviewTitleEditor.Source = new HtmlWebViewSource { Html = BuildCanvasEditorHtml(titleHtml, slide.TitleFontFamily, slide.TitleFontSize, slide.TitleTextColor, slide.TitleAlignment, "title") };
+            PreviewTitleEditor.Source = new HtmlWebViewSource { Html = BuildCanvasEditorHtml(titleHtml, slide.TitleFontFamily, slide.TitleFontSize, slide.TitleTextColor, slide.TitleAlignment, "title", slide.BackgroundColor, !string.IsNullOrWhiteSpace(slide.BackgroundPath) && File.Exists(slide.BackgroundPath)) };
             _canvasEditorCache["title"] = titleSignature;
         }
         PreviewTitle.FontFamily = slide.TitleFontFamily;
@@ -688,7 +689,7 @@ function save(){{location.href='chustaflorg://canvas?target={encodedTarget}&html
         var bodySignature = bodyHtml + "|" + slide.BodyFontFamily + "|" + slide.BodyFontSize + "|" + slide.BodyTextColor + "|" + slide.BodyAlignment;
         if (!_canvasEditorCache.TryGetValue("body", out var cachedBody) || cachedBody != bodySignature)
         {
-            PreviewBodyEditor.Source = new HtmlWebViewSource { Html = BuildCanvasEditorHtml(bodyHtml, slide.BodyFontFamily, slide.BodyFontSize, slide.BodyTextColor, slide.BodyAlignment, "body") };
+            PreviewBodyEditor.Source = new HtmlWebViewSource { Html = BuildCanvasEditorHtml(bodyHtml, slide.BodyFontFamily, slide.BodyFontSize, slide.BodyTextColor, slide.BodyAlignment, "body", slide.BackgroundColor, !string.IsNullOrWhiteSpace(slide.BackgroundPath) && File.Exists(slide.BackgroundPath)) };
             _canvasEditorCache["body"] = bodySignature;
         }
         PreviewBody.FontFamily = slide.BodyFontFamily;
@@ -743,7 +744,7 @@ function save(){{location.href='chustaflorg://canvas?target={encodedTarget}&html
                 var signature = html + "|" + item.FontFamily + "|" + item.FontSize + "|" + item.TextColor + "|" + item.Alignment;
                 if (!_canvasEditorCache.TryGetValue(key, out var cached) || cached != signature)
                 {
-                    canvasEditor.Source = new HtmlWebViewSource { Html = BuildCanvasEditorHtml(html, item.FontFamily, item.FontSize, item.TextColor, item.Alignment, item.Id.ToString()) };
+                    canvasEditor.Source = new HtmlWebViewSource { Html = BuildCanvasEditorHtml(html, item.FontFamily, item.FontSize, item.TextColor, item.Alignment, item.Id.ToString(), slide.BackgroundColor, !string.IsNullOrWhiteSpace(slide.BackgroundPath) && File.Exists(slide.BackgroundPath)) };
                     _canvasEditorCache[key] = signature;
                 }
             }
